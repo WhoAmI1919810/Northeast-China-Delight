@@ -28,7 +28,6 @@ public final class VatJeiRecipes {
     private VatJeiRecipes() {
     }
 
-    private static final int MAX_CANDIDATES = 12;
     private static final long ONE_LAYER = VatRecipes.WATER_MB_PER_LEVEL;
 
     public static List<VatJeiRecipe> all(net.minecraft.world.item.crafting.RecipeManager manager) {
@@ -41,6 +40,15 @@ public final class VatJeiRecipes {
 
     public static List<VatJeiRecipe> pagesFor(VatRecipe recipe) {
         return expand(recipe);
+    }
+
+    /** JEI 是否具备展示该配方所需的主料、调料和封口物；缺少可选模组原料时为 false。 */
+    public static boolean hasRequiredInputs(VatRecipe recipe) {
+        List<List<ItemStack>> candidates = new ArrayList<>(recipe.slots().size());
+        for (VatRecipe.Slot slot : recipe.slots()) {
+            candidates.add(candidatesOf(slot));
+        }
+        return !missingRequiredInput(recipe, candidates) && !missingRequiredSeal(recipe);
     }
 
     /**
@@ -56,9 +64,13 @@ public final class VatJeiRecipes {
         for (VatRecipe.Slot slot : slots) {
             candidates.add(candidatesOf(slot));
         }
+        if (missingRequiredInput(recipe, candidates) || missingRequiredSeal(recipe)) {
+            return List.of();
+        }
         int splitting = splittingSlot(slots, candidates);
         if (splitting < 0) {
-            return List.of(page(recipe, candidates, null));
+            VatJeiRecipe single = page(recipe, candidates, null);
+            return single == null ? List.of() : List.of(single);
         }
         Map<Item, List<ItemStack>> samplesByProduct = new LinkedHashMap<>();
         for (ItemStack sample : candidates.get(splitting)) {
@@ -72,9 +84,40 @@ public final class VatJeiRecipes {
             List<List<ItemStack>> pageCandidates = new ArrayList<>(candidates);
             pageCandidates.set(splitting, List.copyOf(entry.getValue()));
             ResourceLocation productId = BuiltInRegistries.ITEM.getKey(entry.getKey());
-            pages.add(page(recipe, pageCandidates, productId.getPath()));
+            VatJeiRecipe page = page(recipe, pageCandidates, productId.getPath());
+            if (page != null) {
+                pages.add(page);
+            }
         }
-        return pages.isEmpty() ? List.of(page(recipe, candidates, null)) : List.copyOf(pages);
+        if (!pages.isEmpty()) {
+            return List.copyOf(pages);
+        }
+        VatJeiRecipe fallback = page(recipe, candidates, null);
+        return fallback == null ? List.of() : List.of(fallback);
+    }
+
+    private static boolean missingRequiredInput(VatRecipe recipe, List<List<ItemStack>> candidates) {
+        for (int level : levelsOf(recipe)) {
+            if (levelFillable(recipe, candidates, level)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean levelFillable(VatRecipe recipe, List<List<ItemStack>> candidates, int level) {
+        int[] counts = recipe.displayedCounts(level);
+        VatRecipe.Counts view = new VatRecipe.AssumedCounts(level, counts, recipe);
+        for (int i = 0; i < counts.length; i++) {
+            if (candidates.get(i).isEmpty() && recipe.boundsOf(i, view).min() > 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean missingRequiredSeal(VatRecipe recipe) {
+        return recipe.seal() != VatRecipe.Seal.NONE && sealOf(recipe).isEmpty();
     }
 
     /**
@@ -101,11 +144,21 @@ public final class VatJeiRecipes {
         return products;
     }
 
+    @Nullable
     private static VatJeiRecipe page(VatRecipe recipe, List<List<ItemStack>> candidates,
                                      @Nullable String suffix) {
         List<VatJeiRecipe.State> states = new ArrayList<>();
+        boolean hasOutput = false;
         for (int level : levelsOf(recipe)) {
-            states.add(stateOf(recipe, candidates, level));
+            if (!levelFillable(recipe, candidates, level)) {
+                continue;
+            }
+            VatJeiRecipe.State state = stateOf(recipe, candidates, level);
+            states.add(state);
+            hasOutput |= state.hasResultItem() || state.hasResultFluid();
+        }
+        if (states.isEmpty() || !hasOutput) {
+            return null;
         }
         ResourceLocation id = com.gunmu.northeast_china_delight.util.DdIds.parse(recipe.id());
         if (suffix != null) {
@@ -196,9 +249,6 @@ public final class VatJeiRecipes {
                 continue;
             }
             list.add(stack);
-            if (list.size() >= MAX_CANDIDATES) {
-                break;
-            }
         }
         return list;
     }
@@ -300,9 +350,6 @@ public final class VatJeiRecipes {
             ItemStack stack = new ItemStack(item);
             if (!stack.isEmpty() && matcher.test(stack)) {
                 list.add(stack);
-                if (list.size() >= MAX_CANDIDATES) {
-                    break;
-                }
             }
         }
         return list;
