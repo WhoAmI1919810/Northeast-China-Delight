@@ -28,7 +28,6 @@ public final class VatJeiRecipes {
     private VatJeiRecipes() {
     }
 
-    private static final int MAX_CANDIDATES = 12;
     private static final long ONE_LAYER = VatRecipes.WATER_MB_PER_LEVEL;
 
     public static List<VatJeiRecipe> all(net.minecraft.world.item.crafting.RecipeManager manager) {
@@ -99,14 +98,22 @@ public final class VatJeiRecipes {
 
     private static boolean missingRequiredInput(VatRecipe recipe, List<List<ItemStack>> candidates) {
         for (int level : levelsOf(recipe)) {
-            int[] counts = recipe.displayedCounts(level);
-            for (int i = 0; i < counts.length; i++) {
-                if (counts[i] > 0 && candidates.get(i).isEmpty()) {
-                    return true;
-                }
+            if (levelFillable(recipe, candidates, level)) {
+                return false;
             }
         }
-        return false;
+        return true;
+    }
+
+    private static boolean levelFillable(VatRecipe recipe, List<List<ItemStack>> candidates, int level) {
+        int[] counts = recipe.displayedCounts(level);
+        VatRecipe.Counts view = new VatRecipe.AssumedCounts(level, counts, recipe);
+        for (int i = 0; i < counts.length; i++) {
+            if (candidates.get(i).isEmpty() && recipe.boundsOf(i, view).min() > 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean missingRequiredSeal(VatRecipe recipe) {
@@ -144,6 +151,9 @@ public final class VatJeiRecipes {
         List<VatJeiRecipe.State> states = new ArrayList<>();
         boolean hasOutput = false;
         for (int level : levelsOf(recipe)) {
+            if (!levelFillable(recipe, candidates, level)) {
+                continue;
+            }
             VatJeiRecipe.State state = stateOf(recipe, candidates, level);
             if (state == null) {
                 continue;
@@ -246,9 +256,6 @@ public final class VatJeiRecipes {
                 continue;
             }
             list.add(stack);
-            if (list.size() >= MAX_CANDIDATES) {
-                break;
-            }
         }
         return list;
     }
@@ -351,9 +358,6 @@ public final class VatJeiRecipes {
             ItemStack stack = new ItemStack(item);
             if (!stack.isEmpty() && JeiAvailability.available(stack) && matcher.test(stack)) {
                 list.add(stack);
-                if (list.size() >= MAX_CANDIDATES) {
-                    break;
-                }
             }
         }
         return list;
