@@ -44,6 +44,7 @@ public class NortheastJeiPlugin implements IModPlugin {
     private static Runnable availabilityListener;
     private static java.util.Set<ResourceLocation> hiddenCrciItems = java.util.Set.of();
     private static java.util.List<VatJeiRecipe> registeredVatRecipes = java.util.List.of();
+    private static int registeredVatSourceCount;
     private static java.util.List<GrillJeiRecipe> registeredGrillRecipes = java.util.List.of();
     private static java.util.List<PoundJeiRecipe> registeredPoundRecipes = java.util.List.of();
     private static java.util.List<BigPotJeiRecipe> registeredBigPotRecipes = java.util.List.of();
@@ -96,7 +97,9 @@ public class NortheastJeiPlugin implements IModPlugin {
     public void registerRecipes(IRecipeRegistration registration) {
         var connection = Minecraft.getInstance().getConnection();
         if (connection != null) {
-            registeredVatRecipes = VatJeiRecipes.all(connection.getRecipeManager());
+            var manager = connection.getRecipeManager();
+            registeredVatSourceCount = VatRecipes.all(manager).size();
+            registeredVatRecipes = VatJeiRecipes.all(manager);
             registration.addRecipes(VAT_TYPE, registeredVatRecipes);
             registeredGrillRecipes = GrillJeiRecipes.all(connection.getRecipeManager());
             registeredPoundRecipes = PoundJeiRecipes.all(connection.getRecipeManager());
@@ -228,7 +231,7 @@ public class NortheastJeiPlugin implements IModPlugin {
         }
         syncAvailability();
         LOGGER.info("大缸 JEI 配方：{} 页，源配方 {} 条",
-                registeredVatRecipes.size(), registeredVatRecipes.size());
+                registeredVatRecipes.size(), registeredVatSourceCount);
         if (registeredVatRecipes.isEmpty() || registeredGrillRecipes.isEmpty()) {
             refreshRecipes(Minecraft.getInstance().getConnection() == null ? null
                     : Minecraft.getInstance().getConnection().getRecipeManager());
@@ -244,6 +247,7 @@ public class NortheastJeiPlugin implements IModPlugin {
         hiddenCrciItems = java.util.Set.of();
         runtime = null;
         registeredVatRecipes = java.util.List.of();
+        registeredVatSourceCount = 0;
         registeredGrillRecipes = java.util.List.of();
         registeredPoundRecipes = java.util.List.of();
         registeredBigPotRecipes = java.util.List.of();
@@ -294,6 +298,7 @@ public class NortheastJeiPlugin implements IModPlugin {
         if (runtime == null || manager == null) {
             return;
         }
+        registeredVatSourceCount = VatRecipes.all(manager).size();
         java.util.List<VatJeiRecipe> updated = VatJeiRecipes.all(manager);
         runtime.getRecipeManager().hideRecipes(VAT_TYPE, registeredVatRecipes);
         runtime.getRecipeManager().addRecipes(VAT_TYPE, updated);
