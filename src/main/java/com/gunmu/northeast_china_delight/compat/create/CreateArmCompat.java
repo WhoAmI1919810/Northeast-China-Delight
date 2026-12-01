@@ -2,6 +2,7 @@ package com.gunmu.northeast_china_delight.compat.create;
 
 import com.gunmu.northeast_china_delight.NortheastChinaDelight;
 import com.gunmu.northeast_china_delight.block.BigStoveBlock;
+import com.gunmu.northeast_china_delight.block.Vat;
 import com.gunmu.northeast_china_delight.item.ModItems;
 import com.gunmu.northeast_china_delight.util.DdIds;
 import com.simibubi.create.content.kinetics.mechanicalArm.AllArmInteractionPointTypes;
@@ -26,10 +27,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 *///?}
 
 /**
- * 让机械动力动力臂直接把物品投入大锅。大锅本身没有 Create 的交互点，
- * 只在装了机械动力时注册一个「只进不出」的交互点，实际投料仍走
- * {@link com.gunmu.northeast_china_delight.block.BigPotItemHandler}，
- * 因此瓶装 / 碗装调料和水盆的返还物仍由 {@code BigPotCooking#output} 统一处理。
+ * 让机械动力动力臂直接交互大锅与大缸：
+ * <ul>
+ *   <li>大锅：注册「只进不出」的交互点，实际投料走 {@link com.gunmu.northeast_china_delight.block.BigPotItemHandler}，
+ *       瓶装 / 碗装调料和水盆的返还物仍由 {@code BigPotCooking#output} 统一处理；</li>
+ *   <li>大缸（含创造大缸）：注册可切换输入/输出的顶面交互点，走 {@link com.gunmu.northeast_china_delight.block.VatItemHandler}
+ *       的三态物品能力（投料态放原料与封口物，发酵态双禁，产物态取封口物与固体成品）。</li>
+ * </ul>
  */
 public final class CreateArmCompat {
     private CreateArmCompat() {
@@ -44,6 +48,8 @@ public final class CreateArmCompat {
         // Create 的自定义注册表同样在 RegisterEvent 阶段可写；common setup 时已经冻结。
         event.register(CreateRegistries.ARM_INTERACTION_POINT_TYPE,
                 DdIds.of(NortheastChinaDelight.MODID, "big_pot"), BigPotPointType::new);
+        event.register(CreateRegistries.ARM_INTERACTION_POINT_TYPE,
+                DdIds.of(NortheastChinaDelight.MODID, "vat"), VatPointType::new);
     }
     //?} else {
     /*private static final DeferredRegister<ArmInteractionPointType> TYPES =
@@ -51,6 +57,7 @@ public final class CreateArmCompat {
 
     static {
         TYPES.register("big_pot", BigPotPointType::new);
+        TYPES.register("vat", VatPointType::new);
     }
 
     public static void register(IEventBus bus) {
@@ -110,6 +117,35 @@ public final class CreateArmCompat {
         protected Vec3 getInteractionPositionVector() {
             BlockPos origin = BigStoveBlock.origin(pos, cachedState);
             return new Vec3(origin.getX() + 1.0D, origin.getY() + 1.05D, origin.getZ() + 1.0D);
+        }
+    }
+
+    private static final class VatPointType extends ArmInteractionPointType {
+        @Override
+        public int getPriority() {
+            return 100;
+        }
+
+        @Override
+        public boolean canCreatePoint(Level level, BlockPos pos, BlockState state) {
+            return state.getBlock() instanceof Vat;
+        }
+
+        @Nullable
+        @Override
+        public ArmInteractionPoint createPoint(Level level, BlockPos pos, BlockState state) {
+            return new VatPoint(this, level, pos, state);
+        }
+    }
+
+    private static final class VatPoint extends AllArmInteractionPointTypes.TopFaceArmInteractionPoint {
+        private VatPoint(ArmInteractionPointType type, Level level, BlockPos pos, BlockState state) {
+            super(type, level, pos, state);
+        }
+
+        @Override
+        protected Vec3 getInteractionPositionVector() {
+            return Vec3.atLowerCornerOf(pos).add(0.5D, 1.05D, 0.5D);
         }
     }
 }

@@ -300,10 +300,12 @@ public class NortheastChinaDelight
     private void registerCapabilities(@NotNull RegisterCapabilitiesEvent event)
     {
         //? if <1.20.2 {
-        // 1.20.1（Forge）的流体能力在 VatBlockEntity#getCapability 里暴露，这里不用注册
+        // 1.20.1（Forge）的流体与物品能力在 VatBlockEntity#getCapability 里暴露，这里不用注册
         //?} else {
         /*event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.VAT.get(),
                 (vat, side) -> vat);
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.VAT.get(),
+                (vat, side) -> vat.itemHandler());
         // 大灶从上面接收物品能力输入，四格都认、只认上面，见 BigPotItemHandler。
         event.registerBlock(Capabilities.ItemHandler.BLOCK,
                 (level, pos, state, blockEntity, side) -> side == null || side == net.minecraft.core.Direction.UP

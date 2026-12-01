@@ -2,6 +2,7 @@ package com.gunmu.northeast_china_delight.crafting;
 
 import com.gunmu.northeast_china_delight.block.Vat;
 import com.gunmu.northeast_china_delight.block.VatBlockEntity;
+import com.gunmu.northeast_china_delight.item.SeasoningBottleItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -133,6 +134,106 @@ public final class VatBrewing {
             }
         }
         return best;
+    }
+
+    /**
+     * 自动化投料（漏斗 / 机械动力动力臂 / 溜槽）用的配方匹配：在 {@link #forInsert} 基础上校验缸内已有固体、
+     * 已盖封口以及瓶装调料余量，避免多配方原料混投卡死大缸。
+     */
+    @Nullable
+    public static VatRecipe forAutoInsert(VatBlockEntity vat, ItemStack stack) {
+        if (stack.isEmpty() || vat.hasMissingUnfinishedRecipe()) {
+            return null;
+        }
+        VatRecipe.Counts now = counts(vat, null);
+        VatRecipe.Counts after = counts(vat, stack);
+        int water = now.water();
+        net.minecraft.world.level.material.Fluid nonWater = currentNonWaterFluid(vat);
+        int nonWaterMb = currentNonWaterMb(vat, nonWater);
+        boolean processing = !vat.isFermented() && (vat.recipeId() != null
+                || vat.getBlockState().getValue(com.gunmu.northeast_china_delight.block.Vat.PROGRESS) > 0);
+        if (processing && ready(vat) != null) {
+            return null;
+        }
+        List<ItemStack> existing = vat.contentSnapshot();
+        if (existing.size() >= VatBlockEntity.MAX_ENTRIES) {
+            return null;
+        }
+        boolean hasSolids = !existing.isEmpty();
+
+        VatRecipe best = null;
+        int[] bestScore = null;
+        for (VatRecipe recipe : VatRecipes.all(vat.getLevel())) {
+            int slot = recipe.findSlotFor(stack, now);
+            if (slot < 0 || !recipe.canStillMatch(water, nonWater, nonWaterMb)) {
+                continue;
+            }
+            VatRecipe.Slot recipeSlot = recipe.slots().get(slot);
+            if (recipeSlot.perDose() && SeasoningBottleItem.isBottle(stack)
+                    && !SeasoningBottleItem.hasPortion(stack)) {
+                continue;
+            }
+            if (vat.isCovered() && !sealMatches(vat, recipe)) {
+                continue;
+            }
+            if (vat.isFermented()) {
+                if (isCurrent(vat, recipe) || !continuationFits(vat, recipe, now, nonWater, nonWaterMb)) {
+                    continue;
+                }
+            } else if (hasSolids) {
+                VatRecipe.Counts fitCounts = new AssumedWaterCounts(vat,
+                        Math.max(water, recipe.liquid().waterMax()));
+                if (!allExistingFit(recipe, existing, fitCounts)) {
+                    continue;
+                }
+            }
+            int[] score = score(recipe, after, nonWater, nonWaterMb, vat);
+            if (bestScore == null || better(score, bestScore)) {
+                best = recipe;
+                bestScore = score;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * 已完成缸里残留的成品液体是否能被另一条已加载配方当作 {@code input_fluid} 接续使用
+     * （例如泡菜留下的酸引水 → 白醋，或数据包自定义的流体连锁配方）。
+     */
+    public static boolean hasChainedFluidFollowUp(VatBlockEntity vat) {
+        if (!vat.isFermented() || !vat.hasFinishedProductLiquid() || vat.hasMissingUnfinishedRecipe()) {
+            return false;
+        }
+        net.minecraft.world.level.material.Fluid product = VatRecipes.productOf(vat);
+        if (product == null || vat.productMb(product) <= 0) {
+            return false;
+        }
+        for (VatRecipe recipe : VatRecipes.all(vat.getLevel())) {
+            if (!isCurrent(vat, recipe) && recipe.liquid().acceptsInputFluid(product)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 下游连锁配方对该成品流体允许补满到的最高目标总量（mB），无匹配下游配方返回 0。 */
+    public static int maxChainedFluidTargetMb(VatBlockEntity vat,
+                                              @Nullable net.minecraft.world.level.material.Fluid fluid) {
+        if (fluid == null || !vat.isFermented() || !vat.hasFinishedProductLiquid()
+                || vat.hasMissingUnfinishedRecipe()) {
+            return 0;
+        }
+        net.minecraft.world.level.material.Fluid product = VatRecipes.productOf(vat);
+        if (product == null || !product.isSame(fluid) || vat.productMb(product) <= 0) {
+            return 0;
+        }
+        int maxMb = 0;
+        for (VatRecipe recipe : VatRecipes.all(vat.getLevel())) {
+            if (!isCurrent(vat, recipe) && recipe.liquid().acceptsInputFluid(fluid)) {
+                maxMb = Math.max(maxMb, recipe.liquid().inputMb());
+            }
+        }
+        return Math.min(VatRecipes.CAPACITY_MB, maxMb);
     }
 
     /**
@@ -387,6 +488,43 @@ public final class VatBrewing {
         return best;
     }
 
+    /**
+     * 自动化封口（漏斗 / 机械动力动力臂 / 溜槽）：仅当所有非封口条件（原料、液体、雪地群系）均已齐备、
+     * 放上 {@code stack} 后即可立刻开工时才返回对应配方，避免提前压石或盖布锁死大缸。
+     */
+    @Nullable
+    public static VatRecipe autoSealRecipe(VatBlockEntity vat, ItemStack stack) {
+        if (stack.isEmpty() || vat.hasMissingUnfinishedRecipe()) {
+            return null;
+        }
+        if (!vat.isFermented() && vat.hasBottledProduct()) {
+            return null;
+        }
+        VatRecipe.Counts counts = counts(vat, null);
+        net.minecraft.world.level.material.Fluid nonWater = currentNonWaterFluid(vat);
+        int nonWaterMb = currentNonWaterMb(vat, nonWater);
+        VatRecipe best = null;
+        int[] bestScore = null;
+        for (VatRecipe recipe : VatRecipes.all(vat.getLevel())) {
+            if (!acceptsSeal(recipe, stack) || !recipe.materialsReady(counts, nonWater, nonWaterMb)) {
+                continue;
+            }
+            if (vat.isFermented()
+                    && (isCurrent(vat, recipe) || !continuationFits(vat, recipe, counts, nonWater, nonWaterMb))) {
+                continue;
+            }
+            if (recipe.requiresSnowyBiome() && !isSnowyBiome(vat)) {
+                continue;
+            }
+            int[] score = score(recipe, counts, nonWater, nonWaterMb, vat);
+            if (bestScore == null || better(score, bestScore)) {
+                best = recipe;
+                bestScore = score;
+            }
+        }
+        return best;
+    }
+
     /** 手里这个封口物能不能盖在这条配方上：石 / 毯 / 布三大类对得上；「顶上必须压某一样东西」的还要物品对得上 */
     private static boolean acceptsSeal(VatRecipe recipe, ItemStack stack) {
         return switch (recipe.seal()) {
@@ -559,6 +697,37 @@ public final class VatBrewing {
             }
         }
         return null;
+    }
+
+    /** 只读预览下一次 {@link #takeOne} 会取出的固体成品，不修改缸内状态。 */
+    public static ItemStack peekTakeOne(VatBlockEntity vat) {
+        VatRecipe recipe = VatRecipes.recipeOf(vat);
+        for (ItemStack content : vat.contentSnapshot()) {
+            if (isAbsorbable(vat, content)) {
+                continue;
+            }
+            ItemStack taken = takeFrom(vat, recipe, content);
+            if (!taken.isEmpty()) {
+                return taken;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static boolean isAbsorbable(VatBlockEntity vat, ItemStack content) {
+        VatRecipe bound = VatRecipes.recipeOf(vat);
+        if (vat.recipeId() != null && bound == null) {
+            return false;
+        }
+        for (VatRecipe recipe : vat.recipeId() == null
+                ? VatRecipes.all(vat.getLevel()) : List.of(bound)) {
+            for (VatRecipe.Slot slot : recipe.slots()) {
+                if (slot.fate() == VatRecipe.Fate.ABSORB && slot.matcher().test(content)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public static ItemStack takeOne(VatBlockEntity vat, List<ItemStack> refund) {
