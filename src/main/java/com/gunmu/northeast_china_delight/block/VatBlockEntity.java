@@ -1048,6 +1048,8 @@ public class VatBlockEntity extends BlockEntity implements IFluidHandler {
     *///?}
 
     private void loadVatData(CompoundTag tag, @Nullable HolderLookup.Provider registries) {
+        boolean clientSide = this.level != null && this.level.isClientSide;
+        int prevTint = clientSide ? this.clientTintSignature() : 0;
         // 关键：loadAllItems 只会覆盖 NBT 里存在的槽位，不会清空原有数据。
         // 不先清空的话，被取走的物品会残留在客户端那份数据里，表现为「取出了但模型不消失」。
         for (int i = 0; i < MAX_ENTRIES; i++) {
@@ -1152,6 +1154,24 @@ public class VatBlockEntity extends BlockEntity implements IFluidHandler {
             this.finishBrewing();
         }
         this.migrateLegacyProductAccounting();
+        if (clientSide && prevTint != this.clientTintSignature()) {
+            BlockState state = this.level.getBlockState(this.worldPosition);
+            this.level.sendBlockUpdated(this.worldPosition, state, state,
+                    Block.UPDATE_CLIENTS | Block.UPDATE_IMMEDIATE);
+        }
+    }
+
+    /**
+     * 决定方块液面着色的客户端状态签名（酸引水有无 + 缸内物品列表）。
+     * 客户端收到方块实体同步包后若该签名变化，主动触发区块重绘，避免 BlockUpdate 先于 BlockEntityData 到达导致液面误染清水色。
+     */
+    private int clientTintSignature() {
+        int hash = this.sourWaterMb() > 0 ? 1 : 0;
+        for (int i = 0; i < MAX_ENTRIES; i++) {
+            ItemStack stack = this.contents.get(i);
+            hash = 31 * hash + (stack.isEmpty() ? 0 : Item.getId(stack.getItem()));
+        }
+        return hash;
     }
 
     /**
