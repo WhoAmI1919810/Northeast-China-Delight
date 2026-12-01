@@ -113,6 +113,11 @@ public final class VatRecipe {
 
         int water();
 
+        /** 按层扩量规则（per_layer / min_with_per_layer_max）使用的有效液层数，默认等于清水层数。 */
+        default int layers() {
+            return this.water();
+        }
+
         default int countOfSlot(int slotIndex) {
             throw new UnsupportedOperationException(
                     "Counts 要么经 VatRecipe#boundsOf 使用，要么自己实现 countOfSlot");
@@ -155,6 +160,30 @@ public final class VatRecipe {
         }
     }
 
+    /** 构造指定清水层数与有效液层数的假定缸内情况（支持非清水按层输入流体自检）。 */
+    public static Counts assumedCounts(int water, int layers, int[] counts, VatRecipe recipe) {
+        return water == layers ? new AssumedCounts(water, counts, recipe)
+                : new LayeredAssumedCounts(water, layers, counts, recipe);
+    }
+
+    private record LayeredAssumedCounts(int water, int layers, int[] counts, VatRecipe recipe) implements Counts {
+
+        @Override
+        public int count(Predicate<ItemStack> matcher) {
+            for (int i = 0; i < this.recipe.slots.size(); i++) {
+                if (this.recipe.slots.get(i).matcher() == matcher) {
+                    return this.counts[i];
+                }
+            }
+            return 0;
+        }
+
+        @Override
+        public int countOfSlot(int slotIndex) {
+            return slotIndex >= 0 && slotIndex < this.counts.length ? this.counts[slotIndex] : 0;
+        }
+    }
+
     /**
      * 数量规则：给定缸内情况算出这一格允许的数量区间
      */
@@ -172,7 +201,7 @@ public final class VatRecipe {
 
         static BoundsRule perLayer(int perLayerMin, int perLayerMax) {
             return counts -> {
-                int layers = Math.max(1, counts.water());
+                int layers = Math.max(1, counts.layers());
                 return new Bounds(perLayerMin * layers, perLayerMax * layers);
             };
         }
@@ -182,7 +211,7 @@ public final class VatRecipe {
         }
 
         static BoundsRule minWithPerLayerMax(int min, int perLayerMax) {
-            return counts -> new Bounds(min, perLayerMax * Math.max(1, counts.water()));
+            return counts -> new Bounds(min, perLayerMax * Math.max(1, counts.layers()));
         }
 
         static BoundsRule minByWater(int[] minByWaterLevel, int max) {
@@ -251,14 +280,25 @@ public final class VatRecipe {
     }
 
     public record Liquid(int waterMin, int waterMax,
-                         @Nullable net.minecraft.world.level.material.Fluid inputFluid, int inputMb,
+                         @Nullable net.minecraft.world.level.material.Fluid inputFluid, int inputMb, int inputMbMax,
                          @Nullable net.minecraft.world.level.material.Fluid product,
                          int productMb, boolean productPerLayer,
                          LiquidAfter waterAfter, LiquidAfter inputAfter,
                          @Nullable net.minecraft.world.item.Item servingContainer,
                          @Nullable net.minecraft.world.item.Item servingItem) {
 
-        public static final Liquid NONE = new Liquid(0, 0, null, 0, null, 0, false,
+        public Liquid(int waterMin, int waterMax,
+                      @Nullable net.minecraft.world.level.material.Fluid inputFluid, int inputMb,
+                      @Nullable net.minecraft.world.level.material.Fluid product,
+                      int productMb, boolean productPerLayer,
+                      LiquidAfter waterAfter, LiquidAfter inputAfter,
+                      @Nullable net.minecraft.world.item.Item servingContainer,
+                      @Nullable net.minecraft.world.item.Item servingItem) {
+            this(waterMin, waterMax, inputFluid, inputMb, inputMb, product, productMb, productPerLayer,
+                    waterAfter, inputAfter, servingContainer, servingItem);
+        }
+
+        public static final Liquid NONE = new Liquid(0, 0, null, 0, 0, null, 0, false,
                 LiquidAfter.KEEP, LiquidAfter.KEEP, null, null);
 
         public boolean waterFits(int water) {
@@ -267,6 +307,19 @@ public final class VatRecipe {
 
         public boolean requiresInputFluid() {
             return this.inputFluid != null && this.inputMb > 0;
+        }
+
+        /** 是否为按液层区间扩量的非清水输入流体配方（例如 1000..3000 mB 酸引水腌泡菜）。 */
+        public boolean isLayeredInputFluid() {
+            return this.requiresInputFluid() && this.inputMbMax > this.inputMb;
+        }
+
+        public int inputMinLayers() {
+            return Math.max(1, this.inputMb / VatRecipes.WATER_MB_PER_LEVEL);
+        }
+
+        public int inputMaxLayers() {
+            return Math.max(this.inputMinLayers(), this.inputMbMax / VatRecipes.WATER_MB_PER_LEVEL);
         }
 
         public boolean acceptsInputFluid(@Nullable net.minecraft.world.level.material.Fluid fluid) {
@@ -457,7 +510,7 @@ public final class VatRecipe {
 
     private static Component defaultVerb(VatRecipes.Kind kind) {
         String action = switch (kind) {
-            case PICKLE, SPICY_PICKLE, MEAT, SALTED_FISH -> "curing";
+            case PICKLE, SPICY_PICKLE, SOUR_WATER_PICKLE, MEAT, SALTED_FISH -> "curing";
             case SOY_SAUCE, VINEGAR, WHITE_VINEGAR, KVASS -> "brewing";
             case BEAN_SPROUTS -> "sprouting";
             case FROZEN_PEAR, FROZEN_TOFU -> "freezing";
@@ -552,6 +605,11 @@ public final class VatRecipe {
         }
 
         @Override
+        public int layers() {
+            return this.delegate.layers();
+        }
+
+        @Override
         public int countOfSlot(int slotIndex) {
             if (slotIndex < 0 || slotIndex >= this.recipe.slots.size()) {
                 throw new IllegalArgumentException("配方 " + this.recipe.id
@@ -571,7 +629,8 @@ public final class VatRecipe {
         }
         if (this.liquid.requiresInputFluid()) {
             return inputFluid != null && this.liquid.inputFluid().isSame(inputFluid)
-                    && inputMb >= this.liquid.inputMb();
+                    && inputMb >= this.liquid.inputMb()
+                    && (!this.liquid.isLayeredInputFluid() || inputMb <= this.liquid.inputMbMax());
         }
         return inputFluid == null || inputMb <= 0;
     }
@@ -743,25 +802,36 @@ public final class VatRecipe {
         }
 
         public Builder water(int min, int max, LiquidAfter waterAfter) {
-            this.liquid = new Liquid(min, max, null, 0, null, 0, false, waterAfter, LiquidAfter.KEEP, null, null);
+            this.liquid = new Liquid(min, max, null, 0, 0, null, 0, false, waterAfter, LiquidAfter.KEEP, null, null);
             return this;
         }
 
         public Builder inputFluid(@Nullable net.minecraft.world.level.material.Fluid fluid, int mb,
                                   LiquidAfter inputAfter) {
-            this.liquid = new Liquid(0, 0, fluid != null && mb > 0 ? fluid : null, Math.max(0, mb),
+            return inputFluid(fluid, mb, mb, inputAfter);
+        }
+
+        public Builder inputFluid(@Nullable net.minecraft.world.level.material.Fluid fluid, int minMb, int maxMb,
+                                  LiquidAfter inputAfter) {
+            int min = Math.max(0, minMb);
+            int max = Math.max(min, maxMb);
+            this.liquid = new Liquid(0, 0, fluid != null && min > 0 ? fluid : null, min, max,
                     null, 0, false, LiquidAfter.KEEP, inputAfter, null, null);
             return this;
         }
 
         public Builder sourWater(int mb, LiquidAfter sourAfter) {
-            return inputFluid(mb > 0 ? com.gunmu.northeast_china_delight.fluid.ModFluids.sourWaterSource() : null,
-                    mb, sourAfter);
+            return sourWater(mb, mb, sourAfter);
+        }
+
+        public Builder sourWater(int minMb, int maxMb, LiquidAfter sourAfter) {
+            return inputFluid(minMb > 0 ? com.gunmu.northeast_china_delight.fluid.ModFluids.sourWaterSource() : null,
+                    minMb, maxMb, sourAfter);
         }
 
         public Builder product(net.minecraft.world.level.material.Fluid fluid, int mb, boolean perLayer) {
             Liquid old = this.liquid;
-            this.liquid = new Liquid(old.waterMin(), old.waterMax(), old.inputFluid(), old.inputMb(),
+            this.liquid = new Liquid(old.waterMin(), old.waterMax(), old.inputFluid(), old.inputMb(), old.inputMbMax(),
                     fluid, mb, perLayer, old.waterAfter(), old.inputAfter(),
                     old.servingContainer(), old.servingItem());
             return this;
@@ -770,7 +840,7 @@ public final class VatRecipe {
         /** 用什么容器取这份液体，取出来变成什么物品。两个都给才算数 */
         public Builder serving(net.minecraft.world.item.Item container, net.minecraft.world.item.Item item) {
             Liquid old = this.liquid;
-            this.liquid = new Liquid(old.waterMin(), old.waterMax(), old.inputFluid(), old.inputMb(),
+            this.liquid = new Liquid(old.waterMin(), old.waterMax(), old.inputFluid(), old.inputMb(), old.inputMbMax(),
                     old.product(), old.productMb(), old.productPerLayer(),
                     old.waterAfter(), old.inputAfter(), container, item);
             return this;
@@ -778,7 +848,7 @@ public final class VatRecipe {
 
         public Builder clearWater() {
             Liquid old = this.liquid;
-            this.liquid = new Liquid(old.waterMin(), old.waterMax(), old.inputFluid(), old.inputMb(),
+            this.liquid = new Liquid(old.waterMin(), old.waterMax(), old.inputFluid(), old.inputMb(), old.inputMbMax(),
                     old.product(), old.productMb(), old.productPerLayer(),
                     LiquidAfter.CLEAR, old.inputAfter(),
                     old.servingContainer(), old.servingItem());
@@ -787,7 +857,7 @@ public final class VatRecipe {
 
         public Builder clearSourWater() {
             Liquid old = this.liquid;
-            this.liquid = new Liquid(old.waterMin(), old.waterMax(), old.inputFluid(), old.inputMb(),
+            this.liquid = new Liquid(old.waterMin(), old.waterMax(), old.inputFluid(), old.inputMb(), old.inputMbMax(),
                     old.product(), old.productMb(), old.productPerLayer(),
                     old.waterAfter(), LiquidAfter.CLEAR,
                     old.servingContainer(), old.servingItem());
@@ -796,7 +866,7 @@ public final class VatRecipe {
 
         public Builder waterBecomesSourWater() {
             Liquid old = this.liquid;
-            this.liquid = new Liquid(old.waterMin(), old.waterMax(), old.inputFluid(), old.inputMb(),
+            this.liquid = new Liquid(old.waterMin(), old.waterMax(), old.inputFluid(), old.inputMb(), old.inputMbMax(),
                     com.gunmu.northeast_china_delight.fluid.ModFluids.sourWaterSource(),
                     VatRecipes.WATER_MB_PER_LEVEL, true,
                     LiquidAfter.CLEAR, LiquidAfter.KEEP,

@@ -43,7 +43,8 @@ public final class VatRecipes {
         SOUR_CORN,
         KVASS,
         FROZEN_PEAR,
-        FROZEN_TOFU
+        FROZEN_TOFU,
+        SOUR_WATER_PICKLE
     }
 
     public static final int VEGETABLES_PER_WATER = 2;
@@ -94,6 +95,7 @@ public final class VatRecipes {
     }
 
     public static final int PICKLE_SECONDS_PER_LAYER = 60;
+    public static final int SOUR_WATER_PICKLE_SECONDS_PER_LAYER = 36;
     public static final int SPICY_PICKLE_SECONDS_PER_LAYER = 60;
     public static final int MEAT_SECONDS = 120;
     public static final int SALTED_FISH_SECONDS = 120;
@@ -449,7 +451,9 @@ public final class VatRecipes {
         if (recipe != null && recipe.productFluid() != null) {
             return recipe.productFluid();
         }
-        if (vat.sourWaterMb() > 0 && (vat.kind() == Kind.PICKLE || vat.kind() == Kind.SPICY_PICKLE)) {
+        if (vat.sourWaterMb() > 0 && (vat.kind() == Kind.PICKLE
+                || vat.kind() == Kind.SPICY_PICKLE
+                || vat.kind() == Kind.SOUR_WATER_PICKLE)) {
             return com.gunmu.northeast_china_delight.fluid.ModFluids.sourWaterSource();
         }
         return legacyProduct(vat);

@@ -227,7 +227,7 @@ public class Vat extends Block implements EntityBlock {
             state = level.getBlockState(pos);
         }
         VatRecipe recipe = VatBrewing.ready(vat);
-        if (recipe == null || (fermented && VatBrewing.isCurrent(vat, recipe))) {
+        if (recipe == null) {
             return false;
         }
         if (fermented) {

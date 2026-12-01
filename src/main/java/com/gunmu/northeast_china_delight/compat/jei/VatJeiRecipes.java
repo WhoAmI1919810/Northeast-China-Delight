@@ -169,13 +169,20 @@ public final class VatJeiRecipes {
 
     private static int[] levelsOf(VatRecipe recipe) {
         VatRecipe.Liquid liquid = recipe.liquid();
-        if (liquid.waterMin() <= 0) {
-            return new int[] { 0 };
+        if (liquid.waterMin() > 0) {
+            return levelRange(liquid.waterMin(), liquid.waterMax());
         }
-        int count = liquid.waterMax() - liquid.waterMin() + 1;
+        if (liquid.isLayeredInputFluid()) {
+            return levelRange(liquid.inputMinLayers(), liquid.inputMaxLayers());
+        }
+        return new int[] { 0 };
+    }
+
+    private static int[] levelRange(int min, int max) {
+        int count = Math.max(1, max - min + 1);
         int[] levels = new int[count];
         for (int i = 0; i < count; i++) {
-            levels[i] = liquid.waterMin() + i;
+            levels[i] = min + i;
         }
         return levels;
     }
@@ -208,26 +215,33 @@ public final class VatJeiRecipes {
         VatRecipe.Liquid liquid = recipe.liquid();
         Fluid base = liquid.waterMin() > 0 ? Fluids.WATER
                 : liquid.requiresInputFluid() ? liquid.inputFluid() : null;
-        long baseMb = liquid.waterMin() > 0 ? level * ONE_LAYER : liquid.inputMb();
-        Fluid product = liquid.product();
-        long productMb = product == null ? 0 : recipe.productMbFor(level);
+        long baseMb = liquid.waterMin() > 0 ? level * ONE_LAYER
+                : liquid.isLayeredInputFluid() ? level * ONE_LAYER : liquid.inputMb();
+        long baseCapacityMb = Math.max(baseMb,
+                liquid.waterMax() > 0 ? (long) liquid.waterMax() * ONE_LAYER : (long) liquid.inputMbMax());
+        boolean retainedInput = liquid.product() == null && liquid.requiresInputFluid()
+                && liquid.inputAfter() == VatRecipe.LiquidAfter.KEEP;
+        Fluid product = retainedInput ? liquid.inputFluid() : liquid.product();
+        long productMb = product == null ? 0 : (retainedInput ? baseMb : recipe.productMbFor(level));
+        long productCapacityMb = Math.max(productMb,
+                retainedInput ? baseCapacityMb : VatRecipes.PRODUCT_CAPACITY_MB);
         List<ItemStack> results = mergeAll(products);
 
         return new VatJeiRecipe.State(
-                base, baseMb, Math.max(baseMb, (long) liquid.waterMax() * ONE_LAYER),
+                base, baseMb, baseCapacityMb,
                 List.copyOf(seasoning), List.copyOf(primary), sealOf(recipe),
                 results, product, productMb,
-                Math.max(productMb, VatRecipes.PRODUCT_CAPACITY_MB),
+                productCapacityMb,
                 recipe.secondsFor(level), recipe.verb(), recipe.timeKey(),
-                collectionContainersOf(recipe), noteOf(recipe));
+                collectionContainersOf(recipe, product), noteOf(recipe));
     }
 
-    private static List<ItemStack> collectionContainersOf(VatRecipe recipe) {
+    private static List<ItemStack> collectionContainersOf(VatRecipe recipe, @Nullable Fluid displayedProduct) {
         net.minecraft.world.item.Item container = recipe.liquid().servingContainer();
         if (container != null && recipe.liquid().servingItem() != null) {
             return List.of(new ItemStack(container));
         }
-        VatRecipes.Serving serving = VatRecipes.servingOf(recipe.productFluid());
+        VatRecipes.Serving serving = VatRecipes.servingOf(displayedProduct);
         return serving == null ? List.of() : List.of(new ItemStack(serving.container()));
     }
 

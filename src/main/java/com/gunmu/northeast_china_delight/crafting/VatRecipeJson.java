@@ -89,11 +89,12 @@ public final class VatRecipeJson {
         }
         builder.water(waterMin, waterMax,
                 enumValue(VatRecipe.LiquidAfter.class, GsonHelper.getAsString(liquid, "water_after", "KEEP")));
-        boolean hasInputFluid = liquid.has("input_fluid") || liquid.has("input_mb");
-        boolean hasSourWater = liquid.has("sour_water_mb");
+        boolean hasInputFluid = liquid.has("input_fluid") || liquid.has("input_mb") || liquid.has("input_mb_max");
+        boolean hasSourWater = liquid.has("sour_water_mb") || liquid.has("sour_water_mb_max");
         if (hasInputFluid && hasSourWater) {
             throw new JsonParseException("大缸配方不能同时写 input_fluid 和 sour_water_mb");
         }
+        int inputMbMax = 0;
         if (hasInputFluid) {
             if (!liquid.has("input_fluid") || !liquid.has("input_mb")) {
                 throw new JsonParseException("自定义输入流体需同时提供 input_fluid 和 input_mb");
@@ -101,31 +102,38 @@ public final class VatRecipeJson {
             net.minecraft.world.level.material.Fluid inputFluid = storableFluid(
                     GsonHelper.getAsString(liquid, "input_fluid"), "输入流体");
             int inputMb = GsonHelper.getAsInt(liquid, "input_mb");
-            if (waterMax != 0 || inputMb <= 0 || inputMb > VatRecipes.CAPACITY_MB) {
-                throw new JsonParseException("输入流体配方不能同时要求清水，且用量必须在 1 到 "
+            inputMbMax = GsonHelper.getAsInt(liquid, "input_mb_max", inputMb);
+            if (waterMax != 0 || inputMb <= 0 || inputMbMax < inputMb || inputMbMax > VatRecipes.CAPACITY_MB) {
+                throw new JsonParseException("输入流体配方不能同时要求清水，且用量区间必须在 1 到 "
                         + VatRecipes.CAPACITY_MB + " mB 之间");
             }
-            builder.inputFluid(inputFluid, inputMb,
+            builder.inputFluid(inputFluid, inputMb, inputMbMax,
                     enumValue(VatRecipe.LiquidAfter.class, GsonHelper.getAsString(liquid, "input_after", "KEEP")));
         } else if (hasSourWater) {
-            int sourWaterMb = GsonHelper.getAsInt(liquid, "sour_water_mb");
-            if (waterMax != 0 || sourWaterMb < 0 || sourWaterMb > VatRecipes.CAPACITY_MB) {
-                throw new JsonParseException("酸引水配方不能同时要求清水，且用量必须在 0 到 "
+            int sourWaterMb = GsonHelper.getAsInt(liquid, "sour_water_mb", 0);
+            inputMbMax = GsonHelper.getAsInt(liquid, "sour_water_mb_max", sourWaterMb);
+            if (waterMax != 0 || sourWaterMb < 0 || inputMbMax < sourWaterMb || inputMbMax > VatRecipes.CAPACITY_MB
+                    || (sourWaterMb == 0 && inputMbMax > 0)) {
+                throw new JsonParseException("酸引水配方不能同时要求清水，且用量区间必须在 0 到 "
                         + VatRecipes.CAPACITY_MB + " mB 之间");
             }
             if (sourWaterMb > 0) {
-                builder.sourWater(sourWaterMb,
+                builder.sourWater(sourWaterMb, inputMbMax,
                         enumValue(VatRecipe.LiquidAfter.class, GsonHelper.getAsString(liquid, "sour_water_after", "KEEP")));
             }
         }
         if (liquid.has("product")) {
             net.minecraft.world.level.material.Fluid product = productFluid(GsonHelper.getAsString(liquid, "product"));
             int productMb = GsonHelper.getAsInt(liquid, "product_mb");
+            int maxLayers = waterMax > 0
+                    ? waterMax
+                    : (inputMbMax > VatRecipes.WATER_MB_PER_LEVEL
+                    ? Math.max(1, inputMbMax / VatRecipes.WATER_MB_PER_LEVEL) : 1);
             // 缸本身装得下 3 层（3000 mB）。本模组自己的瓶子是 250 mB 一份、一缸 10 份，
             // 但数据包可以产出别的流体（比如 3000 mB 的茶），所以这里按缸的实际容量卡，不按瓶子份数卡
             if (productMb <= 0
                     || (long) productMb * (GsonHelper.getAsBoolean(liquid, "product_per_layer", false)
-                    ? Math.max(1, waterMax) : 1) > VatRecipes.CAPACITY_MB) {
+                    ? maxLayers : 1) > VatRecipes.CAPACITY_MB) {
                 throw new JsonParseException("大缸产物需是可存放的液体，且总量不得超过缸容量");
             }
             builder.product(product, productMb,
