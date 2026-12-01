@@ -75,7 +75,9 @@ public final class VatRecipeValidator {
                     + recipe.liquid().waterMin() + " ~ " + recipe.liquid().waterMax());
         }
         if (recipe.liquid().requiresInputFluid()
-                && (recipe.liquid().waterMax() > 0 || recipe.liquid().inputMb() > VatRecipes.CAPACITY_MB)) {
+                && (recipe.liquid().waterMax() > 0 || recipe.liquid().inputMb() <= 0
+                || recipe.liquid().inputMbMax() < recipe.liquid().inputMb()
+                || recipe.liquid().inputMbMax() > VatRecipes.CAPACITY_MB)) {
             problems.add("配方 " + recipe.id() + " 的输入流体配置不合法（不能同时要求清水，且用量不能超过 "
                     + VatRecipes.CAPACITY_MB + " mB）");
         }
@@ -141,11 +143,14 @@ public final class VatRecipeValidator {
 
     /** JEI 上写的份数必须真的能开工（"盐数 = 肉数"这类跨格规则就是靠这条兜住的） */
     private static void checkDisplayedCounts(VatRecipe recipe, List<String> problems) {
+        VatRecipe.Liquid liquid = recipe.liquid();
         for (int level : levelsOf(recipe)) {
             int[] counts = recipe.displayedCounts(level);
-            VatRecipe.Counts view = new VatRecipe.AssumedCounts(level, counts, recipe);
-            if (!recipe.materialsReady(view, recipe.liquid().inputFluid(), recipe.liquid().inputMb())) {
-                problems.add("配方 " + recipe.id() + " 在 " + level + " 层水时按规则算出来的份数是 "
+            boolean layeredInput = liquid.waterMin() <= 0 && liquid.isLayeredInputFluid();
+            VatRecipe.Counts view = VatRecipe.assumedCounts(layeredInput ? 0 : level, level, counts, recipe);
+            int inputMb = layeredInput ? level * VatRecipes.WATER_MB_PER_LEVEL : liquid.inputMb();
+            if (!recipe.materialsReady(view, liquid.inputFluid(), inputMb)) {
+                problems.add("配方 " + recipe.id() + " 在 " + level + " 层液体时按规则算出来的份数是 "
                         + Arrays.toString(counts) + "，照这个数投料开不了工（JEI 上会写错份数）");
             }
         }
@@ -169,13 +174,20 @@ public final class VatRecipeValidator {
 
     private static int[] levelsOf(VatRecipe recipe) {
         VatRecipe.Liquid liquid = recipe.liquid();
-        if (liquid.waterMin() <= 0) {
-            return new int[] { 0 };
+        if (liquid.waterMin() > 0) {
+            return levelRange(liquid.waterMin(), liquid.waterMax());
         }
-        int count = liquid.waterMax() - liquid.waterMin() + 1;
+        if (liquid.isLayeredInputFluid()) {
+            return levelRange(liquid.inputMinLayers(), liquid.inputMaxLayers());
+        }
+        return new int[] { 0 };
+    }
+
+    private static int[] levelRange(int min, int max) {
+        int count = Math.max(1, max - min + 1);
         int[] levels = new int[count];
         for (int i = 0; i < count; i++) {
-            levels[i] = liquid.waterMin() + i;
+            levels[i] = min + i;
         }
         return levels;
     }

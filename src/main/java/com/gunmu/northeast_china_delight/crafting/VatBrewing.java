@@ -43,9 +43,16 @@ public final class VatBrewing {
         public int water() {
             return this.vat.waterLayers();
         }
+
+        @Override
+        public int layers() {
+            net.minecraft.world.level.material.Fluid nonWater = currentNonWaterFluid(this.vat);
+            int nonWaterLayers = currentNonWaterMb(this.vat, nonWater) / VatRecipes.WATER_MB_PER_LEVEL;
+            return Math.max(this.vat.waterLayers(), nonWaterLayers);
+        }
     }
 
-    private record AssumedWaterCounts(VatBlockEntity vat, int water) implements VatRecipe.Counts {
+    private record AssumedLayerCounts(VatBlockEntity vat, int water, int layers) implements VatRecipe.Counts {
 
         @Override
         public int count(java.util.function.Predicate<ItemStack> matcher) {
@@ -56,6 +63,23 @@ public final class VatBrewing {
         public int water() {
             return this.water;
         }
+
+        @Override
+        public int layers() {
+            return this.layers;
+        }
+    }
+
+    private static VatRecipe.Counts assumedFitCounts(VatBlockEntity vat, VatRecipe recipe, VatRecipe.Counts now) {
+        if (recipe.liquid().waterMax() > 0) {
+            int water = Math.max(now.water(), recipe.liquid().waterMax());
+            return new AssumedLayerCounts(vat, water, Math.max(now.layers(), water));
+        }
+        if (recipe.liquid().isLayeredInputFluid()) {
+            return new AssumedLayerCounts(vat, now.water(),
+                    Math.max(now.layers(), recipe.liquid().inputMaxLayers()));
+        }
+        return now;
     }
 
     private static boolean isSnowyBiome(VatBlockEntity vat) {
@@ -118,7 +142,7 @@ public final class VatBrewing {
             if (slot < 0 || !recipe.canStillMatch(water, nonWater, nonWaterMb)) {
                 continue;
             }
-            if (vat.isFermented() && isCurrent(vat, recipe)) {
+            if (blockedAsSameFinishedRecipe(vat, recipe, nonWater, nonWaterMb)) {
                 continue;
             }
             if (vat.isFermented() && !continuationFits(vat, recipe, now, nonWater, nonWaterMb)) {
@@ -177,12 +201,12 @@ public final class VatBrewing {
                 continue;
             }
             if (vat.isFermented()) {
-                if (isCurrent(vat, recipe) || !continuationFits(vat, recipe, now, nonWater, nonWaterMb)) {
+                if (blockedAsSameFinishedRecipe(vat, recipe, nonWater, nonWaterMb)
+                        || !continuationFits(vat, recipe, now, nonWater, nonWaterMb)) {
                     continue;
                 }
             } else if (hasSolids) {
-                VatRecipe.Counts fitCounts = new AssumedWaterCounts(vat,
-                        Math.max(water, recipe.liquid().waterMax()));
+                VatRecipe.Counts fitCounts = assumedFitCounts(vat, recipe, now);
                 if (!allExistingFit(recipe, existing, fitCounts)) {
                     continue;
                 }
@@ -205,11 +229,13 @@ public final class VatBrewing {
             return false;
         }
         net.minecraft.world.level.material.Fluid product = VatRecipes.productOf(vat);
-        if (product == null || vat.productMb(product) <= 0) {
+        int productMb = product == null ? 0 : vat.productMb(product);
+        if (product == null || productMb <= 0) {
             return false;
         }
         for (VatRecipe recipe : VatRecipes.all(vat.getLevel())) {
-            if (!isCurrent(vat, recipe) && recipe.liquid().acceptsInputFluid(product)) {
+            if (!blockedAsSameFinishedRecipe(vat, recipe, product, productMb)
+                    && recipe.liquid().acceptsInputFluid(product)) {
                 return true;
             }
         }
@@ -224,13 +250,15 @@ public final class VatBrewing {
             return 0;
         }
         net.minecraft.world.level.material.Fluid product = VatRecipes.productOf(vat);
-        if (product == null || !product.isSame(fluid) || vat.productMb(product) <= 0) {
+        int productMb = product == null ? 0 : vat.productMb(product);
+        if (product == null || !product.isSame(fluid) || productMb <= 0) {
             return 0;
         }
         int maxMb = 0;
         for (VatRecipe recipe : VatRecipes.all(vat.getLevel())) {
-            if (!isCurrent(vat, recipe) && recipe.liquid().acceptsInputFluid(fluid)) {
-                maxMb = Math.max(maxMb, recipe.liquid().inputMb());
+            if (!blockedAsSameFinishedRecipe(vat, recipe, product, productMb)
+                    && recipe.liquid().acceptsInputFluid(fluid)) {
+                maxMb = Math.max(maxMb, recipe.liquid().inputMbMax());
             }
         }
         return Math.min(VatRecipes.CAPACITY_MB, maxMb);
@@ -289,9 +317,7 @@ public final class VatBrewing {
             if (vat.isCovered() && !sealMatches(vat, recipe)) {
                 continue;
             }
-            VatRecipe.Counts fitCounts = isWater
-                    ? new AssumedWaterCounts(vat, Math.max(now.water(), recipe.liquid().waterMax()))
-                    : now;
+            VatRecipe.Counts fitCounts = assumedFitCounts(vat, recipe, now);
             if (vat.isFermented()) {
                 if (isCurrent(vat, recipe) || !continuationFits(vat, recipe, fitCounts, null, 0)) {
                     continue;
@@ -301,7 +327,7 @@ public final class VatBrewing {
             }
             int recipeCap = isWater
                     ? recipe.liquid().waterMax() * VatRecipes.WATER_MB_PER_LEVEL
-                    : recipe.liquid().inputMb();
+                    : recipe.liquid().inputMbMax();
             if (recipeCap > maxMb) {
                 maxMb = recipeCap;
             }
@@ -323,6 +349,37 @@ public final class VatBrewing {
                 ? recipe.id().equals(vat.recipeId()) : recipe.kind() == vat.kind();
     }
 
+    /**
+     * 已完成的大缸是否应屏蔽“再次跑同一条配方”。
+     * 默认禁止防重复开工；但若固体成品已全部取空且缸内保留的母液（如不消耗酸引水的老坛母水）正是本配方输入液，
+     * 允许原地直接续腌下一轮。
+     */
+    private static boolean blockedAsSameFinishedRecipe(VatBlockEntity vat, VatRecipe recipe,
+                                                       @Nullable net.minecraft.world.level.material.Fluid nonWater,
+                                                       int nonWaterMb) {
+        if (!vat.isFermented() || !isCurrent(vat, recipe)) {
+            return false;
+        }
+        boolean reusableMotherLiquid = vat.contentSnapshot().isEmpty()
+                && nonWater != null && nonWaterMb > 0
+                && recipe.liquid().acceptsInputFluid(nonWater);
+        return !reusableMotherLiquid;
+    }
+
+    /** 已完成缸里还留着上一道配方的 KEEP 固体成品（如未取出的泡菜/咸肉/咸鱼）时，必须先取出，不可当作生料重腌。 */
+    private static boolean isUnextractedKeepProduct(VatBlockEntity vat, ItemStack content) {
+        VatRecipe finished = VatRecipes.recipeOf(vat);
+        if (finished == null) {
+            return false;
+        }
+        for (VatRecipe.Slot slot : finished.slots()) {
+            if (slot.fate() == VatRecipe.Fate.KEEP && slot.matcher().test(content)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** 缸里现有的固体或上一道工序留下的成品流体，都能被这条配方当作原料，且没有超出数量上限。 */
     private static boolean continuationFits(VatBlockEntity vat, VatRecipe recipe, VatRecipe.Counts counts,
                                             @Nullable net.minecraft.world.level.material.Fluid nonWater,
@@ -333,7 +390,7 @@ public final class VatBrewing {
             return false;
         }
         for (ItemStack content : vat.contentSnapshot()) {
-            if (!fitsExisting(recipe, content, counts)) {
+            if (isUnextractedKeepProduct(vat, content) || !fitsExisting(recipe, content, counts)) {
                 return false;
             }
             matched = true;
@@ -376,7 +433,8 @@ public final class VatBrewing {
                 continue;
             }
             if (vat.isFermented()
-                    && (isCurrent(vat, recipe) || !continuationFits(vat, recipe, counts, nonWater, nonWaterMb))) {
+                    && (blockedAsSameFinishedRecipe(vat, recipe, nonWater, nonWaterMb)
+                    || !continuationFits(vat, recipe, counts, nonWater, nonWaterMb))) {
                 continue;
             }
             if (!recipe.materialsReady(counts, nonWater, nonWaterMb) || !sealMatches(vat, recipe)) {
@@ -405,7 +463,8 @@ public final class VatBrewing {
         int nonWaterMb = currentNonWaterMb(vat, nonWater);
         for (VatRecipe recipe : VatRecipes.all(vat.getLevel())) {
             if (vat.isFermented()
-                    && (isCurrent(vat, recipe) || !continuationFits(vat, recipe, counts, nonWater, nonWaterMb))) {
+                    && (blockedAsSameFinishedRecipe(vat, recipe, nonWater, nonWaterMb)
+                    || !continuationFits(vat, recipe, counts, nonWater, nonWaterMb))) {
                 continue;
             }
             if (recipe.requiresSnowyBiome()
@@ -473,7 +532,8 @@ public final class VatBrewing {
                 continue;
             }
             if (vat.isFermented()
-                    && (isCurrent(vat, recipe) || !continuationFits(vat, recipe, counts, nonWater, nonWaterMb))) {
+                    && (blockedAsSameFinishedRecipe(vat, recipe, nonWater, nonWaterMb)
+                    || !continuationFits(vat, recipe, counts, nonWater, nonWaterMb))) {
                 continue;
             }
             if (recipe.requiresSnowyBiome() && !isSnowyBiome(vat)) {
@@ -510,7 +570,8 @@ public final class VatBrewing {
                 continue;
             }
             if (vat.isFermented()
-                    && (isCurrent(vat, recipe) || !continuationFits(vat, recipe, counts, nonWater, nonWaterMb))) {
+                    && (blockedAsSameFinishedRecipe(vat, recipe, nonWater, nonWaterMb)
+                    || !continuationFits(vat, recipe, counts, nonWater, nonWaterMb))) {
                 continue;
             }
             if (recipe.requiresSnowyBiome() && !isSnowyBiome(vat)) {
@@ -593,8 +654,10 @@ public final class VatBrewing {
 
     public static void complete(ServerLevel level, BlockPos pos, VatBlockEntity vat, VatRecipe recipe) {
         vat.setRecipe(recipe);
-        int layers = Math.max(1, vat.waterLayers());
         VatRecipe.Liquid liquid = recipe.liquid();
+        int layers = liquid.isLayeredInputFluid()
+                ? Math.max(1, vat.inputMb(liquid.inputFluid()) / VatRecipes.WATER_MB_PER_LEVEL)
+                : Math.max(1, vat.waterLayers());
 
         switch (liquid.waterAfter()) {
             case CLEAR -> vat.setWaterMb(0);
@@ -820,7 +883,10 @@ public final class VatBrewing {
     }
 
     public static int stepTicks(VatRecipe recipe, VatBlockEntity vat) {
-        int total = recipe.secondsFor(Math.max(1, vat.waterLayers()), biomeBand(vat))
+        int layers = recipe.liquid().isLayeredInputFluid()
+                ? Math.max(1, currentNonWaterMb(vat, recipe.liquid().inputFluid()) / VatRecipes.WATER_MB_PER_LEVEL)
+                : Math.max(1, vat.waterLayers());
+        int total = recipe.secondsFor(layers, biomeBand(vat))
                 * VatRecipes.TICKS_PER_SECOND;
         return Math.max(1, total / com.gunmu.northeast_china_delight.block.Vat.MAX_PROGRESS);
     }

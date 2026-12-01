@@ -191,6 +191,10 @@ public final class VatGameTests {
                 continue;
             }
             net.minecraft.world.level.material.Fluid product = recipe.liquid().product();
+            if (product == null && recipe.liquid().requiresInputFluid()
+                    && recipe.liquid().inputAfter() == VatRecipe.LiquidAfter.KEEP) {
+                product = recipe.liquid().inputFluid();
+            }
             VatRecipes.Serving serving = product == null ? null : VatRecipes.servingOf(product);
             for (VatJeiRecipe page : pages) {
                 for (VatJeiRecipe.State state : page.states()) {
@@ -1787,8 +1791,8 @@ public final class VatGameTests {
         VatBrewing.complete(level, pos, vat, VatRecipes.recipeOf(VatRecipes.Kind.PICKLE, level));
         handler.extractItem(0, 1, false);
         handler.extractItem(0, 1, false);
-        if (handler.insertItem(0, new ItemStack(ModItems.NAPA_CABBAGE.get()), false).isEmpty()) {
-            helper.fail("留有酸引水的产物态不应接收无关的白菜");
+        if (handler.insertItem(0, new ItemStack(Items.PORKCHOP), false).isEmpty()) {
+            helper.fail("留有酸引水的产物态不应接收无关的生猪排");
         }
         if (!handler.insertItem(0, new ItemStack(ModItems.CORN_SEEDS.get()), false).isEmpty()
                 || vat.isFermented() || vat.sourWaterMb() != VatRecipes.WATER_MB_PER_LEVEL) {
@@ -1808,6 +1812,151 @@ public final class VatGameTests {
                 helper.fail("白醋料齐后应自动接收粗布毯开工");
             }
             assertScheduled(helper, level, pos);
+        }
+        helper.succeed();
+    }
+
+    /** 酸引水免盐腌泡菜：覆盖全部五类泡菜、不加盐、按层耗时为盐水腌制的 60%、不消耗酸引水并支持母水原地无限续腌 */
+    @GameTest(template = "empty")
+    public static void vatSourWaterPicklingNoSaltFasterAndPreservesMotherLiquid(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(AT);
+        VatRecipe brinePickle = VatRecipes.recipeOf(VatRecipes.Kind.PICKLE, level);
+        VatRecipe sourPickle = VatRecipes.recipeOf(VatRecipes.Kind.SOUR_WATER_PICKLE, level);
+        if (brinePickle == null || sourPickle == null) {
+            helper.fail("缺少盐水泡菜或酸引水泡菜配方");
+        }
+        if (sourPickle.seconds() != VatRecipes.SOUR_WATER_PICKLE_SECONDS_PER_LAYER
+                || !sourPickle.secondsPerLayer()
+                || sourPickle.liquid().sourWaterMb() != VatRecipes.WATER_MB_PER_LEVEL
+                || sourPickle.liquid().inputMbMax() != VatRecipes.CAPACITY_MB
+                || sourPickle.liquid().inputAfter() != VatRecipe.LiquidAfter.KEEP) {
+            helper.fail("酸引水泡菜配方基础参数不符预期");
+        }
+
+        // 1. 校验 1/2/3 层耗时严格为盐水泡菜的 60%（36s / 72s / 108s vs 60s / 120s / 180s）
+        VatBlockEntity vat = placeVat(helper);
+        for (int layers = 1; layers <= 3; layers++) {
+            vat.clearContents();
+            vat.setWaterMb(layers * VatRecipes.WATER_MB_PER_LEVEL);
+            int brineStep = VatBrewing.stepTicks(brinePickle, vat);
+            vat.clearContents();
+            vat.setSourWaterMb(layers * VatRecipes.WATER_MB_PER_LEVEL);
+            int sourStep = VatBrewing.stepTicks(sourPickle, vat);
+            if (sourStep * 5 != brineStep * 3) {
+                helper.fail(layers + " 层酸引水泡菜耗时应严格为盐水泡菜的 60%，实际 sour="
+                        + sourStep + " brine=" + brineStep);
+            }
+        }
+
+        // 2. 先完成一轮 3 层盐水泡菜得到 3000 mB 酸引水；未取走成品前不可原地续腌
+        Vat.reset(level, pos, level.getBlockState(pos), vat);
+        vat.setWaterMb(VatRecipes.CAPACITY_MB);
+        vat.addContent(new ItemStack(ModItems.NAPA_CABBAGE.get()));
+        for (int i = 0; i < 3; i++) {
+            vat.addContent(new ItemStack(ModItems.SALT.get()));
+        }
+        vat.setPress(new ItemStack(Items.STONE));
+        VatBrewing.complete(level, pos, vat, brinePickle);
+        vat.takePress();
+        if (VatBrewing.forInsert(vat, new ItemStack(ModItems.CUCUMBER.get())) != null) {
+            helper.fail("成品酸菜尚未取出前，不应允许直接投入新菜覆盖成品");
+        }
+        if (!VatBrewing.takeOne(vat, new ArrayList<>()).is(ModItems.SOUR_CABBAGE.get())) {
+            helper.fail("应先取出第一轮盐水腌制的酸白菜");
+        }
+
+        // 3. 第二轮：用 3000 mB 酸引水免盐混腌全部五类泡菜（6 份），拒收盐、完工不消耗酸引水
+        IItemHandler handler = itemHandlerAt(level, pos, Direction.UP);
+        if (handler == null) {
+            helper.fail("大缸未暴露 IItemHandler");
+        }
+        if (handler.insertItem(0, new ItemStack(ModItems.SALT.get()), false).isEmpty()) {
+            helper.fail("酸引水泡菜无需加盐，不应接收盐");
+        }
+        List<Item> inputs = List.of(
+                ModItems.NAPA_CABBAGE.get(),
+                ModItems.SNOW_MUSTARD.get(),
+                ModItems.CUCUMBER.get(),
+                Items.CARROT,
+                ModItems.GREEN_RADISH.get(),
+                ModItems.CUCUMBER.get());
+        for (Item item : inputs) {
+            if (!handler.insertItem(0, new ItemStack(item), false).isEmpty()) {
+                helper.fail("3000 mB 酸引水应可接收泡菜蔬菜：" + item);
+            }
+        }
+        if (vat.isFermented() || vat.sourWaterMb() != VatRecipes.CAPACITY_MB) {
+            helper.fail("投入首份蔬菜后应原地切入投料态并保留 3000 mB 酸引水");
+        }
+        if (handler.insertItem(0, new ItemStack(ModItems.SALT.get()), false).isEmpty()) {
+            helper.fail("酸引水投料态不应接收盐");
+        }
+        if (handler.insertItem(0, new ItemStack(ModItems.NAPA_CABBAGE.get()), false).isEmpty()) {
+            helper.fail("3 层酸引水最多装 6 份泡菜蔬菜，第 7 份应被拒绝");
+        }
+        if (!handler.insertItem(0, new ItemStack(Items.STONE), false).isEmpty() || !vat.isPressed()) {
+            helper.fail("酸引水泡菜免盐凑齐蔬菜后应可自动压石开工");
+        }
+        assertScheduled(helper, level, pos);
+        VatBrewing.complete(level, pos, vat, sourPickle);
+        if (vat.sourWaterMb() != VatRecipes.CAPACITY_MB || !vat.hasFinishedProductLiquid()) {
+            helper.fail("酸引水泡菜完成后绝不能消耗酸引水，实际剩余 " + vat.sourWaterMb());
+        }
+        if (!handler.extractItem(0, 1, false).is(Items.STONE)) {
+            helper.fail("应先取出压缸石");
+        }
+        List<Item> expectedOutputs = List.of(
+                ModItems.SOUR_CABBAGE.get(),
+                ModItems.PICKLED_SNOW_MUSTARD.get(),
+                ModItems.PICKLED_CUCUMBER.get(),
+                ModItems.PICKLED_CARROT.get(),
+                ModItems.PICKLED_GREEN_RADISH.get(),
+                ModItems.PICKLED_CUCUMBER.get());
+        for (Item expected : expectedOutputs) {
+            ItemStack out = handler.extractItem(0, 1, false);
+            if (!out.is(expected)) {
+                helper.fail("酸引水腌制成品不符：期望 " + expected + "，实际 " + out);
+            }
+        }
+        if (!vat.isFermented() || vat.sourWaterMb() != VatRecipes.CAPACITY_MB) {
+            helper.fail("取空成品后酸引水母液应完整留在缸中");
+        }
+
+        // 4. 第三轮：酸引水泡菜完成后（同配方）原地继续续腌，验证无限复用
+        if (!handler.insertItem(0, new ItemStack(ModItems.GREEN_RADISH.get()), false).isEmpty()
+                || vat.isFermented() || vat.sourWaterMb() != VatRecipes.CAPACITY_MB) {
+            helper.fail("老坛酸引水应支持同配方原地无限续腌");
+        }
+        if (!handler.insertItem(0, new ItemStack(Items.STONE), false).isEmpty()) {
+            helper.fail("第三轮续腌免盐投料后应可立即压石开工");
+        }
+        VatBrewing.complete(level, pos, vat, sourPickle);
+        if (vat.sourWaterMb() != VatRecipes.CAPACITY_MB) {
+            helper.fail("第三轮续腌完成后酸引水仍应保持 3000 mB，实际 " + vat.sourWaterMb());
+        }
+
+        // 5. JEI 页面校验：5 页（五类泡菜），每页 3 档（1/2/3 层），免盐，输出保留等量酸引水
+        List<VatJeiRecipe> pages = VatJeiRecipes.pagesFor(sourPickle);
+        if (pages.size() != 5) {
+            helper.fail("酸引水泡菜 JEI 应拆出 5 页，实际 " + pages.size());
+        }
+        for (VatJeiRecipe page : pages) {
+            if (page.states().size() != 3) {
+                helper.fail("酸引水泡菜 JEI 每页应有 3 档液层，实际 " + page.states().size());
+            }
+            for (int i = 0; i < 3; i++) {
+                int layers = i + 1;
+                VatJeiRecipe.State s = page.states().get(i);
+                if (!s.seasoning().isEmpty()
+                        || s.liquid() == null || !s.liquid().isSame(ModFluids.sourWaterSource())
+                        || s.liquidMb() != (long) layers * VatRecipes.WATER_MB_PER_LEVEL
+                        || s.resultFluid() == null || !s.resultFluid().isSame(ModFluids.sourWaterSource())
+                        || s.resultFluidMb() != s.liquidMb()
+                        || s.seconds() != layers * VatRecipes.SOUR_WATER_PICKLE_SECONDS_PER_LEVEL) {
+                    helper.fail("酸引水泡菜 JEI 第 " + layers + " 层展示数据错误：" + page.id());
+                }
+            }
         }
         helper.succeed();
     }
