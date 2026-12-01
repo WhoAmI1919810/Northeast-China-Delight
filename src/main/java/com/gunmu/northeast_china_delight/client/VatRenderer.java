@@ -43,18 +43,18 @@ import java.util.WeakHashMap;
  *
  * <p>食材按总数（1~12 份）分批铺底与叠堆：底层铺满缸底（1 份居中、2 份斜对、3 份三角、4 份错落 2×2），
  * 超出 4 份则自然错位堆叠到上层并带轻微倾角与水平约束，不竖直插柱、不悬空也不穿出缸壁；
- * 压缸石铺满 12×12 缸口并按实际食材顶面微微下压，看起来扎实压在食材上。</p>
+ * 压缸石固定铺满 12×12 缸口且顶面略高于缸沿（不随液面或食材高度下降），离缸一定距离也能清晰辨认石材。</p>
  */
 public class VatRenderer implements BlockEntityRenderer<VatBlockEntity> {
 
     private static final float FLOOR = 0.125F;
     /** 缸内净空 2..14 像素（半径 0.375），留 0.01 安全边防止食材穿壁 */
     private static final float INNER_HALF_USABLE = 0.365F;
-    /** 压缸石略小于 0.75（12 像素）以贴合内壁又避免与内壁闪烁 */
+    /** 压缸石略小于 0.75（12 像素）以贴合内壁又避免与内壁闪烁；等比高度保留石材侧面贴图比例 */
     private static final float PRESS_STONE_WIDTH = 0.746F;
-    private static final float PRESS_STONE_HEIGHT = 0.32F;
-    /** 缸内有液体时，压缸石顶面至少高出液面 1 像素，便于直观分辨缸口压着石头 */
-    private static final float PRESS_STONE_LIQUID_EXPOSE = 1.0F / 16.0F;
+    private static final float PRESS_STONE_HEIGHT = PRESS_STONE_WIDTH;
+    /** 压缸石顶面固定高出缸沿（16 像素）3 像素，不随液面或内容物变化下降，便于远距离辨认 */
+    private static final float PRESS_STONE_TOP = 19.0F / 16.0F;
     private static final float RIM_TOP = 0.995F;
 
     private static final float ITEM_W = 0.35F;
@@ -113,12 +113,6 @@ public class VatRenderer implements BlockEntityRenderer<VatBlockEntity> {
         BlockRenderDispatcher blockRenderer = Minecraft.getInstance().getBlockRenderer();
 
         boolean fermented = vat.getBlockState().getValue(Vat.FERMENTED);
-        float liquidSurfaceY = switch (vat.getBlockState().getValue(Vat.WATER_LEVEL)) {
-            case 1 -> 6.0F / 16.0F;
-            case 2 -> 10.0F / 16.0F;
-            case 3 -> 14.0F / 16.0F;
-            default -> 0.0F;
-        };
 
         if (fermented) {
             net.minecraft.world.level.material.Fluid product = VatRecipes.productOf(vat);
@@ -126,9 +120,7 @@ public class VatRenderer implements BlockEntityRenderer<VatBlockEntity> {
             // 酸引水的水面由方块状态里的 water_level 模型画，这里再画会叠出两层
             if (product != null && amount > 0 && !product.isSame(ModFluids.sourWaterSource())) {
                 float ratio = Mth.clamp(amount / (float) capacityOf(product), 0.0F, 1.0F);
-                float fluidY = 0.10F + 0.72F * ratio;
-                renderFluidSurface(pose, buffer, product, fluidY, light);
-                liquidSurfaceY = Math.max(liquidSurfaceY, fluidY);
+                renderFluidSurface(pose, buffer, product, 0.10F + 0.72F * ratio, light);
             }
         } else {
             // 清水和酸引水由方块状态 water_level 画；其它数据包自定义输入流体直接按流体自身贴图画液面
@@ -136,9 +128,7 @@ public class VatRenderer implements BlockEntityRenderer<VatBlockEntity> {
             int amount = vat.inputMb();
             if (input != null && amount > 0 && !vat.usesWaterLevelModel()) {
                 float ratio = Mth.clamp(amount / (float) VatRecipes.CAPACITY_MB, 0.0F, 1.0F);
-                float fluidY = 0.10F + 0.72F * ratio;
-                renderFluidSurface(pose, buffer, input, fluidY, light);
-                liquidSurfaceY = Math.max(liquidSurfaceY, fluidY);
+                renderFluidSurface(pose, buffer, input, 0.10F + 0.72F * ratio, light);
             }
         }
 
@@ -170,8 +160,6 @@ public class VatRenderer implements BlockEntityRenderer<VatBlockEntity> {
         int posHash = (int) (vat.getBlockPos().asLong() * 31L);
         float vatYawJitter = (hash(posHash, 1) - 0.5F) * 16.0F;
 
-        float contentTop = FLOOR;
-        float topLayerHeight = 0.0F;
         float layerBaseY = FLOOR;
         int cursor = 0;
         int layerIndex = 0;
@@ -182,9 +170,7 @@ public class VatRenderer implements BlockEntityRenderer<VatBlockEntity> {
             float spread = LAYER_SPREAD_SCALE[Math.min(layerIndex, LAYER_SPREAD_SCALE.length - 1)];
             float layerYawBase = LAYER_YAW_OFFSET[Math.min(layerIndex, LAYER_YAW_OFFSET.length - 1)] + vatYawJitter;
 
-            float layerTop = layerBaseY;
             float layerHeightSum = 0.0F;
-            float layerHeightMax = 0.0F;
 
             for (int slot = 0; slot < countInLayer; slot++) {
                 DisplayEntry entry = entries.get(cursor + slot);
@@ -245,7 +231,6 @@ public class VatRenderer implements BlockEntityRenderer<VatBlockEntity> {
                 if (itemTop > RIM_TOP - 0.02F) {
                     float shift = itemTop - (RIM_TOP - 0.02F);
                     itemFloor = Math.max(FLOOR, itemFloor - shift);
-                    itemTop = itemFloor + halfH * 2.0F;
                 }
 
                 float centerY = itemFloor + halfH;
@@ -269,17 +254,9 @@ public class VatRenderer implements BlockEntityRenderer<VatBlockEntity> {
                 }
                 pose.popPose();
 
-                if (itemTop > layerTop) {
-                    layerTop = itemTop;
-                }
                 layerHeightSum += halfH * 2.0F;
-                layerHeightMax = Math.max(layerHeightMax, halfH * 2.0F);
             }
 
-            if (layerTop > contentTop) {
-                contentTop = layerTop;
-            }
-            topLayerHeight = layerHeightMax;
             float avgH = layerHeightSum / countInLayer;
             // 上层略微嵌入下层空隙（~72% 高度），避免层间出现肉眼可见的悬浮缝隙
             layerBaseY = Math.min(RIM_TOP - 0.14F, layerBaseY + Math.max(0.045F, avgH * 0.72F));
@@ -289,29 +266,20 @@ public class VatRenderer implements BlockEntityRenderer<VatBlockEntity> {
 
         if (vat.isPressed()) {
             ItemStack press = vat.press();
-            // 压缸石底面直接贴实并略微压入顶层食材，消除悬浮感；
-            // 缸内有液面时把石块顶面抬到略高于液面（至少 1 像素，且不超出缸口），让人能清晰分辨。
-            float pressSink = total > 0 ? Mth.clamp(topLayerHeight * 0.26F, 0.014F, 0.045F) : 0.0F;
-            float stoneBottom = total > 0
-                    ? Math.max(FLOOR + 0.015F, contentTop - pressSink)
-                    : FLOOR + 0.002F;
-            float minTopForLiquid = liquidSurfaceY > 0.0F ? liquidSurfaceY + PRESS_STONE_LIQUID_EXPOSE : 0.0F;
-            float stoneTop = Math.min(RIM_TOP, Math.max(stoneBottom + PRESS_STONE_HEIGHT, minTopForLiquid));
-            if (stoneTop - stoneBottom < PRESS_STONE_HEIGHT) {
-                stoneBottom = Math.max(FLOOR + 0.002F, stoneTop - PRESS_STONE_HEIGHT);
-            }
-            float stoneH = stoneTop - stoneBottom;
+            // 压缸石固定铺在 12×12 缸口，顶面始终高出缸沿 3 像素，不随液面或食材高度下降；
+            // 采用等比方块高度让露出的侧面贴图不变形，离缸一定距离也能直接认出压的是什么石头。
             if (press.getItem() instanceof BlockItem blockItem) {
                 float s = PRESS_STONE_WIDTH;
+                float stoneBottom = PRESS_STONE_TOP - PRESS_STONE_HEIGHT;
                 pose.pushPose();
                 pose.translate(0.5F - s * 0.5F, stoneBottom, 0.5F - s * 0.5F);
-                pose.scale(s, stoneH, s);
+                pose.scale(s, PRESS_STONE_HEIGHT, s);
                 blockRenderer.renderSingleBlock(blockItem.getBlock().defaultBlockState(), pose, buffer,
                         light, packedOverlay, ModelData.EMPTY, null);
                 pose.popPose();
             } else {
                 pose.pushPose();
-                pose.translate(0.5F, stoneTop - 0.02F, 0.5F);
+                pose.translate(0.5F, PRESS_STONE_TOP - 0.02F, 0.5F);
                 pose.scale(0.55F, 0.55F, 0.55F);
                 itemRenderer.renderStatic(press, ItemDisplayContext.GROUND, light, packedOverlay, pose, buffer, level, 0);
                 pose.popPose();
