@@ -14,6 +14,7 @@ import net.minecraft.core.Direction;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.items.IItemHandler;
 *///?} else {
 import net.minecraft.advancements.AdvancementHolder;
 //?}
@@ -59,15 +60,21 @@ import net.minecraft.world.phys.Vec3;
  */
 public class VatBlockEntity extends BlockEntity implements IFluidHandler {
 
+    private final VatItemHandler itemHandler = new VatItemHandler(this);
+
     //? if <1.20.2 {
-    /*// 1.20.1（Forge）靠 ICapabilityProvider + LazyOptional 暴露流体能力；
+    /*// 1.20.1（Forge）靠 ICapabilityProvider + LazyOptional 暴露流体与物品能力；
     // 1.20.2 起换成在 RegisterCapabilitiesEvent 里注册（见 NortheastChinaDelight）。
     private final LazyOptional<IFluidHandler> fluidHandler = LazyOptional.of(() -> this);
+    private final LazyOptional<IItemHandler> itemHandlerCap = LazyOptional.of(() -> this.itemHandler);
 
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
         if (capability == ForgeCapabilities.FLUID_HANDLER) {
             return fluidHandler.cast();
+        }
+        if (capability == ForgeCapabilities.ITEM_HANDLER) {
+            return itemHandlerCap.cast();
         }
         return super.getCapability(capability, side);
     }
@@ -76,8 +83,13 @@ public class VatBlockEntity extends BlockEntity implements IFluidHandler {
     public void invalidateCaps() {
         super.invalidateCaps();
         fluidHandler.invalidate();
+        itemHandlerCap.invalidate();
     }
     *///?}
+
+    public VatItemHandler itemHandler() {
+        return this.itemHandler;
+    }
 
     public static final int MAX_ENTRIES = 12;
 

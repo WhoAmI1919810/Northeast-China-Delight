@@ -12,6 +12,7 @@ import com.gunmu.northeast_china_delight.crafting.VatRecipes;
 import com.gunmu.northeast_china_delight.crafting.VatRecipeValidator;
 import com.gunmu.northeast_china_delight.fluid.ModFluids;
 import com.gunmu.northeast_china_delight.item.ModItems;
+import com.gunmu.northeast_china_delight.item.SeasoningBottleItem;
 import com.gunmu.northeast_china_delight.NortheastChinaDelight;
 import com.gunmu.northeast_china_delight.util.DdIds;
 import com.gunmu.northeast_china_delight.block.Vat;
@@ -45,11 +46,15 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 //?}
 //? if <1.20.2 {
-/*import net.minecraftforge.fluids.FluidStack;
+/*import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
 *///?} else {
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.IItemHandler;
 //?}
 
 import java.util.List;
@@ -1586,6 +1591,235 @@ public final class VatGameTests {
             helper.fail("自定义连锁产物抽空后大缸应完整复位");
         }
         helper.succeed();
+    }
+
+    /** 三态物品能力（漏斗 / 动力臂）：料齐前拒压缸石、料齐收石开工、发酵态双禁、产物态先取石再取成品 */
+    @GameTest(template = "empty")
+    public static void vatItemHandlerAutoInsertSealWaitAndExtractCycle(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(AT);
+        VatBlockEntity vat = placeVat(helper);
+        helper.setBlock(AT.north(), net.minecraft.world.level.block.Blocks.CHEST);
+        net.minecraft.world.level.block.entity.ChestBlockEntity chest =
+                (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(AT.north());
+
+        IItemHandler upHandler = itemHandlerAt(level, pos, Direction.UP);
+        IItemHandler downHandler = itemHandlerAt(level, pos, Direction.DOWN);
+        if (upHandler == null || downHandler == null) {
+            helper.fail("大缸必须在上方（动力臂）和下方（漏斗）暴露 IItemHandler");
+        }
+        if (!downHandler.getStackInSlot(0).isEmpty() || !downHandler.extractItem(0, 1, false).isEmpty()) {
+            helper.fail("投料态不应允许提取任何物品");
+        }
+        if (upHandler.insertItem(0, new ItemStack(Items.STONE), false).isEmpty() || vat.isPressed()) {
+            helper.fail("料未配齐前自动化投料应拒绝压缸石，避免提前锁缸");
+        }
+
+        // 投水桶（空桶返还相邻箱子）、白菜、盐
+        if (!upHandler.insertItem(0, new ItemStack(Items.WATER_BUCKET), false).isEmpty()
+                || vat.waterMb() != VatRecipes.WATER_MB_PER_LEVEL) {
+            helper.fail("投料态应接收水桶并注入 1000 mB 清水");
+        }
+        if (chest.countItem(Items.BUCKET) != 1) {
+            helper.fail("水桶自动投料后空桶应返还至相邻箱子，实际 " + chest.countItem(Items.BUCKET));
+        }
+        if (!upHandler.insertItem(0, new ItemStack(ModItems.NAPA_CABBAGE.get()), false).isEmpty()
+                || !upHandler.insertItem(0, new ItemStack(ModItems.SALT.get()), false).isEmpty()) {
+            helper.fail("投料态应接收白菜与盐");
+        }
+
+        // 料齐后投入 2 个石头：只收 1 个并立即开工切入发酵态
+        ItemStack leftStones = upHandler.insertItem(0, new ItemStack(Items.STONE, 2), false);
+        if (leftStones.getCount() != 1 || !vat.isPressed()) {
+            helper.fail("料齐后应只接收 1 块压缸石，实际剩余 " + leftStones.getCount());
+        }
+        assertScheduled(helper, level, pos);
+
+        // 发酵态双禁
+        if (upHandler.insertItem(0, new ItemStack(ModItems.NAPA_CABBAGE.get()), false).isEmpty()
+                || !downHandler.getStackInSlot(0).isEmpty()
+                || !downHandler.extractItem(0, 1, false).isEmpty()) {
+            helper.fail("发酵态必须同时禁止投料与取物");
+        }
+
+        // 完成切入产物态：先取压缸石、再取酸白菜；期间禁止投料
+        VatBrewing.complete(level, pos, vat, VatRecipes.recipeOf(VatRecipes.Kind.PICKLE, level));
+        if (upHandler.insertItem(0, new ItemStack(ModItems.CORN_SEEDS.get()), false).isEmpty()) {
+            helper.fail("产物态尚未取走压缸石与成品前应禁止投料");
+        }
+        if (!downHandler.getStackInSlot(0).is(Items.STONE)) {
+            helper.fail("产物态槽位预览应优先返回压缸石");
+        }
+        ItemStack outStone = downHandler.extractItem(0, 64, false);
+        if (!outStone.is(Items.STONE) || outStone.getCount() != 1 || vat.isPressed()) {
+            helper.fail("产物态应优先取出 1 块压缸石");
+        }
+        if (!downHandler.getStackInSlot(0).is(ModItems.SOUR_CABBAGE.get())) {
+            helper.fail("取走压缸石后槽位预览应返回酸白菜");
+        }
+        ItemStack outPickle = downHandler.extractItem(0, 64, false);
+        if (!outPickle.is(ModItems.SOUR_CABBAGE.get()) || outPickle.getCount() != 1
+                || !vat.contents().isEmpty() || !vat.isFermented()) {
+            helper.fail("取出酸白菜后缸里留酸引水应保持产物态待抽液或接下游");
+        }
+        helper.succeed();
+    }
+
+    /** 产物态取走地毯立即解锁管道抽液；纯液体产物被管道先抽空后空缸仍可取出残留压缸石 */
+    @GameTest(template = "empty")
+    public static void vatItemHandlerCoverRemovalUnlocksPipeAndLeftoverPressExtract(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(AT);
+        VatBlockEntity vat = placeVat(helper);
+        IItemHandler handler = itemHandlerAt(level, pos, Direction.UP);
+        if (handler == null) {
+            helper.fail("大缸未暴露 IItemHandler");
+        }
+
+        // 1. 酱油成品缸盖着地毯：取地毯解锁抽液，随后取空酱渣 + 抽空酱油后自动复位
+        finishSoySauce(helper, level, pos, vat);
+        if (!vat.drain(1000, IFluidHandler.FluidAction.SIMULATE).isEmpty()) {
+            helper.fail("盖着地毯的成品酱油缸应先锁住流体抽取");
+        }
+        ItemStack cover = handler.extractItem(0, 1, false);
+        if (!cover.is(Items.WHITE_CARPET) || vat.isCovered()) {
+            helper.fail("产物态应优先取出蒙缸地毯");
+        }
+        FluidStack drained = vat.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE);
+        if (drained.getAmount() <= 0 || !drained.getFluid().isSame(ModFluids.soySauceSource())) {
+            helper.fail("取出地毯后管道应立刻可以抽出酱油");
+        }
+        for (int i = 0; i < VatRecipes.RESIDUE_COUNT; i++) {
+            ItemStack residue = handler.extractItem(0, 1, false);
+            if (!residue.is(ModItems.SOY_RESIDUE.get())) {
+                helper.fail("应逐个取出酱渣，第 " + (i + 1) + " 次实际 " + residue);
+            }
+        }
+        if (vat.isFermented() || vat.kind() != VatRecipes.Kind.NONE) {
+            helper.fail("酱油与酱渣全部取空后大缸应自动复位");
+        }
+
+        // 2. 鱼露成品缸被管道先抽空后只剩压缸石：空缸仍应允许取出残留压缸石防卡死
+        for (int i = 0; i < 3; i++) {
+            vat.addContent(new ItemStack(Items.COD));
+        }
+        for (int i = 0; i < 6; i++) {
+            vat.addContent(new ItemStack(ModItems.SALT.get()));
+        }
+        vat.setPress(new ItemStack(Items.STONE));
+        VatBrewing.complete(level, pos, vat, VatRecipes.recipeOf(VatRecipes.Kind.FISH_SAUCE, level));
+        FluidStack fishSauce = vat.drain(Integer.MAX_VALUE, IFluidHandler.FluidAction.EXECUTE);
+        if (fishSauce.getAmount() <= 0 || vat.isFermented() || !vat.isPressed()) {
+            helper.fail("鱼露被管道抽空后应复位为带残留压缸石的空缸");
+        }
+        if (handler.insertItem(0, new ItemStack(ModItems.SALT.get()), false).isEmpty()) {
+            helper.fail("带残留压缸石的空缸不应接收新投料");
+        }
+        if (!handler.getStackInSlot(0).is(Items.STONE)
+                || !handler.extractItem(0, 1, false).is(Items.STONE) || vat.isPressed()) {
+            helper.fail("带残留压缸石的空缸必须允许自动化取出压缸石以防卡死");
+        }
+        helper.succeed();
+    }
+
+    /** 调料流体严禁管道投放 + 容器返还投料（辣椒酱/鱼露瓶）+ 酸引水残留原地切入白醋投料态 */
+    @GameTest(template = "empty")
+    public static void vatItemHandlerChainedSourWaterFollowUpAndSeasoningFluidBlocked(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(AT);
+        VatBlockEntity vat = placeVat(helper);
+        helper.setBlock(AT.north(), net.minecraft.world.level.block.Blocks.CHEST);
+        net.minecraft.world.level.block.entity.ChestBlockEntity chest =
+                (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(AT.north());
+        IItemHandler handler = itemHandlerAt(level, pos, Direction.UP);
+        if (handler == null) {
+            helper.fail("大缸未暴露 IItemHandler");
+        }
+
+        // 1. 调料流体严禁通过管道灌入大缸
+        for (net.minecraft.world.level.material.Fluid seasoningFluid : List.of(
+                ModFluids.fishSauceSource(), ModFluids.shrimpPasteSource(),
+                ModFluids.chiliSauceSource(), ModFluids.soySauceSource())) {
+            if (vat.fill(new FluidStack(seasoningFluid, 250), IFluidHandler.FluidAction.EXECUTE) != 0) {
+                helper.fail("调料流体严禁通过流体管道投放入缸: " + seasoningFluid);
+            }
+        }
+
+        // 2. 辣白菜自动化投料：辣椒酱返还空碗、鱼露瓶返还余量瓶、不足一份拒收、干腌拒收水桶
+        if (!handler.insertItem(0, new ItemStack(ModItems.NAPA_CABBAGE.get()), false).isEmpty()
+                || !handler.insertItem(0, new ItemStack(ModItems.SALT.get()), false).isEmpty()
+                || !handler.insertItem(0, new ItemStack(ModItems.CHILI_SAUCE.get()), false).isEmpty()) {
+            helper.fail("辣白菜干腌原料与辣椒酱应可通过物品能力投入");
+        }
+        if (chest.countItem(Items.BOWL) != 1) {
+            helper.fail("辣椒酱自动投料后空碗应返还至相邻箱子");
+        }
+        if (handler.insertItem(0, new ItemStack(Items.WATER_BUCKET), false).isEmpty()) {
+            helper.fail("缸内已有干腌辣白菜原料时不应接收水桶");
+        }
+        ItemStack underDosed = new ItemStack(ModItems.FISH_SAUCE.get());
+        underDosed.setDamageValue(SeasoningBottleItem.CAPACITY_MB - 20);
+        if (handler.insertItem(0, underDosed, false).isEmpty()) {
+            helper.fail("不足一份（50 mB）的鱼露瓶应被拒绝");
+        }
+        if (!handler.insertItem(0, new ItemStack(ModItems.FISH_SAUCE.get()), false).isEmpty()) {
+            helper.fail("满瓶鱼露应可按一份自动投入辣白菜缸");
+        }
+        boolean foundPartialBottle = false;
+        for (int i = 0; i < chest.getContainerSize(); i++) {
+            ItemStack s = chest.getItem(i);
+            if (s.is(ModItems.FISH_SAUCE.get())
+                    && SeasoningBottleItem.remainingMb(s) == SeasoningBottleItem.CAPACITY_MB - SeasoningBottleItem.DOSE_MB) {
+                foundPartialBottle = true;
+                break;
+            }
+        }
+        if (!foundPartialBottle) {
+            helper.fail("鱼露瓶自动投料后应返还扣去一份的剩余鱼露瓶到相邻箱子");
+        }
+
+        // 3. 泡菜取完压缸石与酸白菜后留 1000 mB 酸引水 → 投入谷物原地切入投料态并续酸引水瓶酿白醋
+        Vat.reset(level, pos, level.getBlockState(pos), vat);
+        vat.addWater(VatRecipes.WATER_MB_PER_LEVEL);
+        vat.addContent(new ItemStack(ModItems.NAPA_CABBAGE.get()));
+        vat.addContent(new ItemStack(ModItems.SALT.get()));
+        vat.setPress(new ItemStack(Items.STONE));
+        VatBrewing.complete(level, pos, vat, VatRecipes.recipeOf(VatRecipes.Kind.PICKLE, level));
+        handler.extractItem(0, 1, false);
+        handler.extractItem(0, 1, false);
+        if (handler.insertItem(0, new ItemStack(ModItems.NAPA_CABBAGE.get()), false).isEmpty()) {
+            helper.fail("留有酸引水的产物态不应接收无关的白菜");
+        }
+        if (!handler.insertItem(0, new ItemStack(ModItems.CORN_SEEDS.get()), false).isEmpty()
+                || vat.isFermented() || vat.sourWaterMb() != VatRecipes.WATER_MB_PER_LEVEL) {
+            helper.fail("投入下游谷物应原地切入投料态并保留 1000 mB 酸引水");
+        }
+        if (!handler.insertItem(0, new ItemStack(ModItems.SOUR_WATER.get()), false).isEmpty()
+                || vat.sourWaterMb() != VatRecipes.WATER_MB_PER_LEVEL + VatRecipes.SERVING_MB
+                || chest.countItem(Items.GLASS_BOTTLE) != 1) {
+            helper.fail("切入白醋投料态后应可自动投入酸引水瓶并返还空玻璃瓶");
+        }
+        vat.setSourWaterMb(VatRecipes.CAPACITY_MB);
+        handler.insertItem(0, new ItemStack(ModItems.CORN_SEEDS.get()), false);
+        handler.insertItem(0, new ItemStack(ModItems.CORN_SEEDS.get()), false);
+        Item cloth = clothRug();
+        if (cloth != null) {
+            if (!handler.insertItem(0, new ItemStack(cloth), false).isEmpty() || !vat.isCovered()) {
+                helper.fail("白醋料齐后应自动接收粗布毯开工");
+            }
+            assertScheduled(helper, level, pos);
+        }
+        helper.succeed();
+    }
+
+    @Nullable
+    private static IItemHandler itemHandlerAt(ServerLevel level, BlockPos pos, Direction side) {
+        //? if <1.20.2 {
+        /*net.minecraft.world.level.block.entity.BlockEntity be = level.getBlockEntity(pos);
+        return be == null ? null : be.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null);
+        *///?} else {
+        return level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side);
+        //?}
     }
 
     private static VatBlockEntity placeVat(GameTestHelper helper) {

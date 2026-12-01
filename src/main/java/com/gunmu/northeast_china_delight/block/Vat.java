@@ -9,6 +9,7 @@ import com.gunmu.northeast_china_delight.item.SeasoningBottleItem;
 import com.gunmu.northeast_china_delight.NortheastChinaDelight;
 import com.gunmu.northeast_china_delight.util.DdIds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -25,6 +26,7 @@ import net.minecraft.world.InteractionResult;
 //? if >=1.20.5 {
 import net.minecraft.world.ItemInteractionResult;
 //?}
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -35,6 +37,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -46,6 +49,13 @@ import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+//? if <1.20.2 {
+/*import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.items.IItemHandler;
+*///?} else {
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.items.IItemHandler;
+//?}
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -839,5 +849,300 @@ public class Vat extends Block implements EntityBlock {
      */
     private static boolean isBottleTake(ItemStack stack) {
         return stack.is(Items.GLASS_BOTTLE);
+    }
+
+    private static boolean isProcessing(BlockState state, VatBlockEntity vat) {
+        return !state.getValue(FERMENTED) && (vat.recipeId() != null || state.getValue(PROGRESS) > 0);
+    }
+
+    private static boolean isEmptyWithLeftoverSeal(BlockState state, VatBlockEntity vat) {
+        return !state.getValue(FERMENTED)
+                && state.getValue(PROGRESS) == 0
+                && vat.recipeId() == null
+                && (vat.isPressed() || vat.isCovered())
+                && vat.contentSnapshot().isEmpty()
+                && !vat.hasProductLiquid()
+                && vat.inputMb() <= 0;
+    }
+
+    private static boolean isStalledProgress(BlockState state, VatBlockEntity vat) {
+        return !state.getValue(FERMENTED)
+                && (state.getValue(PROGRESS) > 0 || vat.recipeId() != null)
+                && !vat.hasMissingUnfinishedRecipe()
+                && VatBrewing.ready(vat) == null;
+    }
+
+    /**
+     * 自动化投料（原版漏斗 / 机械动力动力臂 / 溜槽 / 漏斗口）。
+     *
+     * <ul>
+     *   <li>投料态：接收水桶/水盆、酸引水瓶、配方原料/调料与封口物（仅当所有非封口条件已齐、放上即可立刻开工时才收封口物）；</li>
+     *   <li>发酵态：禁止投料；</li>
+     *   <li>产物态：封口物或固体成品尚未取空时禁止投料；均已取空且残留可接下游配方的成品液（如酸引水）时，
+     *       开放下游原料或对应补液瓶并原地切入投料态。</li>
+     * </ul>
+     */
+    public static boolean autoInsert(@Nullable Level level, BlockPos pos, VatBlockEntity vat,
+                                     ItemStack stack, boolean simulate) {
+        if (level == null || level.isClientSide || stack.isEmpty()
+                || vat.hasMissingUnfinishedRecipe() || vat.isPressed()) {
+            return false;
+        }
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof Vat vatBlock)) {
+            return false;
+        }
+        if (simulate) {
+            if (isProcessing(state, vat) && !isStalledProgress(state, vat)) {
+                return false;
+            }
+        } else {
+            resetStalledProgress(level, pos, state, vat);
+            state = level.getBlockState(pos);
+            if (isProcessing(state, vat)) {
+                return false;
+            }
+        }
+        if (isEmptyWithLeftoverSeal(state, vat)) {
+            return false;
+        }
+
+        boolean fermented = state.getValue(FERMENTED);
+        if (fermented) {
+            if (vat.isCovered() || !vat.contents().isEmpty()
+                    || !VatBrewing.peekTakeOne(vat).isEmpty()
+                    || !VatBrewing.hasChainedFluidFollowUp(vat)) {
+                return false;
+            }
+        }
+
+        // 1. 水桶 / 水盆（仅投料态、不混液，并受配方感知的清水上限约束）
+        boolean waterBasin = stack.is(ModItems.WATER_BASIN.get());
+        if (!fermented && (stack.is(Items.WATER_BUCKET) || waterBasin)) {
+            if (vat.nonWaterInputMb() > 0) {
+                return false;
+            }
+            int cap = VatBrewing.maxFluidInputMb(vat, net.minecraft.world.level.material.Fluids.WATER);
+            int have = vat.waterMb();
+            int add = cap > have ? Math.min(VatRecipes.WATER_MB_PER_LEVEL, cap - have) : 0;
+            if (add <= 0) {
+                return false;
+            }
+            if (!simulate) {
+                vat.addWater(add);
+                outputRefund(level, pos, new ItemStack(waterBasin ? ModItems.LARGE_BASIN.get() : Items.BUCKET));
+                level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
+                refreshSalted(level, pos, vat);
+                vatBlock.tryStart(level, pos, vat);
+            }
+            return true;
+        }
+
+        // 2. 瓶装酸引水（投料态按配方上限补液；产物态残留酸引水且已取完固体时原地切入投料态继续补满）
+        if (stack.is(ModItems.SOUR_WATER.get())) {
+            net.minecraft.world.level.material.Fluid sourWater =
+                    com.gunmu.northeast_china_delight.fluid.ModFluids.sourWaterSource();
+            int have = vat.sourWaterMb();
+            int cap;
+            if (fermented) {
+                cap = VatBrewing.maxChainedFluidTargetMb(vat, sourWater);
+            } else {
+                if (vat.inputMb() > 0 && vat.inputFluid() != null && !vat.inputFluid().isSame(sourWater)) {
+                    return false;
+                }
+                cap = VatBrewing.maxFluidInputMb(vat, sourWater);
+            }
+            int add = cap > have ? Math.min(VatRecipes.SERVING_MB, cap - have) : 0;
+            if (add <= 0) {
+                return false;
+            }
+            if (!simulate) {
+                if (fermented) {
+                    vat.beginChainedFollowUp(sourWater, have);
+                    level.setBlock(pos, state.setValue(FERMENTED, false).setValue(PROGRESS, 0), 3);
+                }
+                vat.addSourWater(add);
+                outputRefund(level, pos, new ItemStack(Items.GLASS_BOTTLE));
+                playFill(level, pos);
+                vatBlock.tryStart(level, pos, vat);
+            }
+            return true;
+        }
+
+        // 3. 配方固体原料 / 调料（支持辣椒酱返还空碗、瓶装鱼露/虾酱按份扣减并返还剩余瓶或空瓶）
+        VatRecipe forInsert = VatBrewing.forAutoInsert(vat, stack);
+        if (forInsert != null) {
+            int slot = forInsert.findSlotFor(stack, VatBrewing.counts(vat, null));
+            if (slot >= 0) {
+                VatRecipe.Slot recipeSlot = forInsert.slots().get(slot);
+                if (recipeSlot.perDose() && SeasoningBottleItem.isBottle(stack)
+                        && !SeasoningBottleItem.hasPortion(stack)) {
+                    return false;
+                }
+                if (!simulate) {
+                    if (vat.hasFinishedProductLiquid()) {
+                        net.minecraft.world.level.material.Fluid chained = VatRecipes.productOf(vat);
+                        int chainedMb = chained == null ? 0 : vat.productMb(chained);
+                        if (chained != null && chainedMb > 0 && forInsert.liquid().acceptsInputFluid(chained)) {
+                            vat.beginChainedFollowUp(chained, chainedMb);
+                            BlockState current = level.getBlockState(pos);
+                            level.setBlock(pos, current.setValue(FERMENTED, false).setValue(PROGRESS, 0), 3);
+                        }
+                    }
+                    vat.addContent(stack);
+                    if (recipeSlot.perDose() && SeasoningBottleItem.isBottle(stack)) {
+                        outputRefund(level, pos, SeasoningBottleItem.consumePortion(stack));
+                    } else if (recipeSlot.refund() != null) {
+                        outputRefund(level, pos, new ItemStack(recipeSlot.refund()));
+                    }
+                    playFill(level, pos);
+                    refreshSalted(level, pos, vat);
+                    vatBlock.tryStart(level, pos, vat);
+                }
+                return true;
+            }
+        }
+
+        // 4. 封口物（压缸石 / 雪块 / 羊毛地毯 / 粗布毯）：仅当所有非封口条件均已齐备、放上即开工时才接收
+        if (!vat.isPressed() && !vat.isCovered()) {
+            VatRecipe sealRecipe = VatBrewing.autoSealRecipe(vat, stack);
+            if (sealRecipe != null) {
+                if (!simulate) {
+                    if (vat.hasFinishedProductLiquid()) {
+                        promoteChainedFluidIfNeeded(vat, sealRecipe);
+                        BlockState current = level.getBlockState(pos);
+                        level.setBlock(pos, current.setValue(FERMENTED, false).setValue(PROGRESS, 0), 3);
+                    }
+                    if (sealRecipe.seal() == VatRecipe.Seal.PRESS) {
+                        vat.setPress(stack);
+                    } else {
+                        vat.setCover(stack);
+                    }
+                    playFill(level, pos);
+                    vatBlock.tryStart(level, pos, vat);
+                }
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * 自动化取物（原版漏斗 / 机械动力动力臂 / 溜槽 / 漏斗口）。
+     *
+     * <p>仅在产物态或纯液体抽空后仅剩封口物的空缸允许提取；投料态与发酵态一律返回空堆。
+     * 提取优先级：先压缸石/雪块，再地毯/粗布毯，最后逐个取出固体成品；全取空且无残留成品液时自动复位。</p>
+     */
+    public static ItemStack autoExtract(@Nullable Level level, BlockPos pos, VatBlockEntity vat, boolean simulate) {
+        if (level == null || level.isClientSide || vat.hasMissingUnfinishedRecipe()) {
+            return ItemStack.EMPTY;
+        }
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof Vat)) {
+            return ItemStack.EMPTY;
+        }
+        boolean fermented = state.getValue(FERMENTED);
+        boolean leftoverSeal = !fermented && isEmptyWithLeftoverSeal(state, vat);
+        if (!fermented && !leftoverSeal) {
+            return ItemStack.EMPTY;
+        }
+
+        if (vat.isPressed()) {
+            if (simulate) {
+                return vat.press().copyWithCount(1);
+            }
+            ItemStack stone = vat.takePress();
+            level.playSound(null, pos, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1.0F, 1.0F);
+            if (fermented && !vat.isCovered() && vat.contents().isEmpty() && !vat.hasProductLiquid()) {
+                reset(level, pos, state, vat);
+            }
+            return stone;
+        }
+
+        if (vat.isCovered()) {
+            if (simulate) {
+                return vat.cover().copyWithCount(1);
+            }
+            ItemStack cover = vat.takeCover();
+            level.playSound(null, pos, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
+            if (fermented && vat.contents().isEmpty() && !vat.hasProductLiquid()) {
+                reset(level, pos, state, vat);
+            }
+            return cover;
+        }
+
+        if (!fermented) {
+            return ItemStack.EMPTY;
+        }
+
+        if (simulate) {
+            return VatBrewing.peekTakeOne(vat);
+        }
+
+        List<ItemStack> refunds = new ArrayList<>();
+        ItemStack taken = VatBrewing.takeOne(vat, refunds);
+        for (ItemStack refund : refunds) {
+            outputRefund(level, pos, refund);
+        }
+        if (!taken.isEmpty()) {
+            level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.6F, 1.4F);
+        }
+        if (vat.contents().isEmpty() && !vat.hasProductLiquid()) {
+            reset(level, pos, state, vat);
+        }
+        return taken;
+    }
+
+    private static final Direction[] REFUND_SIDES = {
+            Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.DOWN
+    };
+
+    /**
+     * 自动化投料/取物返还的容器（空桶、空盆、空碗、剩余调料瓶、空玻璃瓶）：
+     * 优先送入相邻非大缸库存（北、东、南、西、下；跳过上方与指向本缸的侧面漏斗以防回流堵塞），
+     * 送不进再从缸口上方弹出。
+     */
+    private static void outputRefund(Level level, BlockPos pos, ItemStack stack) {
+        if (stack.isEmpty() || level.isClientSide) {
+            return;
+        }
+        ItemStack left = stack.copy();
+        for (Direction side : REFUND_SIDES) {
+            BlockPos target = pos.relative(side);
+            BlockState targetState = level.getBlockState(target);
+            if (targetState.getBlock() instanceof Vat) {
+                continue;
+            }
+            if (targetState.getBlock() instanceof HopperBlock
+                    && targetState.getValue(HopperBlock.FACING) == side.getOpposite()) {
+                continue;
+            }
+            IItemHandler handler = itemHandlerAt(level, target, side.getOpposite());
+            if (handler == null) {
+                continue;
+            }
+            for (int slot = 0; slot < handler.getSlots() && !left.isEmpty(); slot++) {
+                left = handler.insertItem(slot, left, false);
+            }
+            if (left.isEmpty()) {
+                return;
+            }
+        }
+        ItemEntity item = new ItemEntity(level, pos.getX() + 0.5D, pos.getY() + 1.05D, pos.getZ() + 0.5D, left);
+        item.setDeltaMovement(0.0D, 0.15D, 0.0D);
+        item.setDefaultPickUpDelay();
+        level.addFreshEntity(item);
+    }
+
+    @Nullable
+    private static IItemHandler itemHandlerAt(Level level, BlockPos pos, Direction side) {
+        //? if <1.20.2 {
+        /*BlockEntity blockEntity = level.getBlockEntity(pos);
+        return blockEntity == null ? null
+                : blockEntity.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null);
+        *///?} else {
+        return level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side);
+        //?}
     }
 }
