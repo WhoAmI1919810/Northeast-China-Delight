@@ -404,6 +404,7 @@ public class Vat extends Block implements EntityBlock {
             give(player, new ItemStack(Items.GLASS_BOTTLE));
             playFill(level, pos);
             tryStart(level, pos, vat);
+            syncTo(player, vat);
             return InteractionResult.sidedSuccess(false);
         }
 
@@ -809,6 +810,16 @@ public class Vat extends Block implements EntityBlock {
 
     private static void playFill(Level level, BlockPos pos) {
         level.playSound(null, pos, SoundEvents.COMPOSTER_FILL_SUCCESS, SoundSource.BLOCKS, 1.0F, 1.0F);
+    }
+
+    /** 在右键交互返回前抢先同步方块实体数据包，避免 handleUseItemOn 先发 BlockUpdate 导致客户端液面按旧数据闪染清水色。 */
+    private static void syncTo(Player player, VatBlockEntity vat) {
+        if (player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null) {
+            var packet = vat.getUpdatePacket();
+            if (packet != null) {
+                serverPlayer.connection.send(packet);
+            }
+        }
     }
 
     private static void hint(Player player, String translationKey) {
