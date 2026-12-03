@@ -15,6 +15,7 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.GraphicsStatus;
@@ -23,6 +24,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -41,7 +43,16 @@ import org.lwjgl.opengl.GL11;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+//? if <1.20.5 {
+/*import java.util.Optional;
+*///?}
+import java.util.Set;
 
 /**
  * 脸盆架上的小镜子只反射镜前的活物，镜面贴图同时作为半透明光泽层保留。
@@ -106,11 +117,7 @@ public final class MirrorReflections {
     private static Object irisApi;
     private static Method irisShaderPackInUse;
 
-    //? if >=1.20.5 {
-    private static ByteBufferBuilder entityBuffer;
-    //?} else {
-    /*private static BufferBuilder entityBuffer;
-    *///?}
+    private static MirrorBufferSource mirrorBuffers;
 
     private MirrorReflections() {
     }
@@ -262,7 +269,7 @@ public final class MirrorReflections {
     private static void drawEntities(Mirror mirror, List<Seen> seen, PoseStack poseStack, Vec3 cam,
                                      float partialTick) {
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-        MultiBufferSource.BufferSource buffers = bufferSource();
+        MirrorBufferSource buffers = bufferSource();
         Vec3 c = mirror.center.subtract(cam);
         poseStack.pushPose();
         poseStack.translate(c.x, c.y, c.z);
@@ -283,22 +290,187 @@ public final class MirrorReflections {
                 buffers.endBatch();
             }
         } finally {
+            buffers.discardPending();
             dispatcher.setRenderShadow(true);
             poseStack.popPose();
         }
     }
 
-    private static MultiBufferSource.BufferSource bufferSource() {
-        //? if >=1.20.5 {
-        if (entityBuffer == null) {
-            entityBuffer = new ByteBufferBuilder(1536);
+    private static MirrorBufferSource bufferSource() {
+        if (mirrorBuffers == null) {
+            mirrorBuffers = new MirrorBufferSource();
         }
-        //?} else {
-        /*if (entityBuffer == null) {
-            entityBuffer = new BufferBuilder(1536);
+        return mirrorBuffers;
+    }
+
+    /**
+     * 镜面反射专用 {@link MultiBufferSource.BufferSource}：为每个 {@link RenderType} 分配独立缓冲，
+     * 避免 {@code MultiBufferSource.immediate(...)} 共用单缓冲时在 {@code VertexMultiConsumer}
+     * （如附魔鞘翅或附魔护甲同时写入 {@code armorEntityGlint} 与 {@code armorCutoutNoCull}）下
+     * 触发 {@code IllegalStateException: Not building!} 崩溃或顶点缓冲损坏。
+     *
+     * <p>同时继承 {@link MultiBufferSource.BufferSource} 以兼容依赖 {@code instanceof BufferSource}
+     * 或中途直接调用 {@code endBatch(RenderType)} 的渲染层，并在 {@link #endBatch()} 中按
+     * 「普通层 → 半透明层 → 附魔光效层」三段提交，保证使用 {@code EQUAL_DEPTH_TEST} 的附魔光效
+     * 绘制在护甲/鞘翅本体之后而正常显现。</p>
+     */
+    private static final class MirrorBufferSource extends MultiBufferSource.BufferSource {
+
+        private static final int INITIAL_CAPACITY = 1536;
+        private static final int MAX_CACHED_BUFFERS = 64;
+        private static final int PASS_NORMAL = 0;
+        private static final int PASS_TRANSLUCENT = 1;
+        private static final int PASS_GLINT = 2;
+
+        /** 本批次实际开启的 RenderType（保持调用顺序，且避免遍历全部缓存） */
+        private final Set<RenderType> activeTypes = new LinkedHashSet<>();
+        /** 缓存每个 RenderType 所属提交阶段，避免每帧重复构造 toString */
+        private final Map<RenderType, Integer> passCache = new HashMap<>();
+
+        MirrorBufferSource() {
+            //? if >=1.20.5 {
+            super(new ByteBufferBuilder(INITIAL_CAPACITY), new LinkedHashMap<>());
+            //?} else {
+            /*super(new BufferBuilder(INITIAL_CAPACITY), new LinkedHashMap<>());
+            *///?}
         }
-        *///?}
-        return MultiBufferSource.immediate(entityBuffer);
+
+        @Override
+        public VertexConsumer getBuffer(RenderType renderType) {
+            //? if >=1.20.5 {
+            this.fixedBuffers.computeIfAbsent(renderType, t -> new ByteBufferBuilder(INITIAL_CAPACITY));
+            //?} else {
+            /*this.fixedBuffers.computeIfAbsent(renderType, t -> new BufferBuilder(INITIAL_CAPACITY));
+            *///?}
+            this.passCache.computeIfAbsent(renderType, MirrorBufferSource::classifyPass);
+            VertexConsumer consumer = super.getBuffer(renderType);
+            this.activeTypes.add(renderType);
+            return consumer;
+        }
+
+        @Override
+        public void endBatch(RenderType renderType) {
+            this.activeTypes.remove(renderType);
+            super.endBatch(renderType);
+        }
+
+        @Override
+        public void endBatch() {
+            if (!this.activeTypes.isEmpty()) {
+                List<RenderType> pending = new ArrayList<>(this.activeTypes);
+                List<RenderType> translucent = null;
+                List<RenderType> glints = null;
+                for (RenderType type : pending) {
+                    int pass = this.passCache.getOrDefault(type, PASS_NORMAL);
+                    if (pass == PASS_GLINT) {
+                        if (glints == null) {
+                            glints = new ArrayList<>();
+                        }
+                        glints.add(type);
+                    } else if (pass == PASS_TRANSLUCENT) {
+                        if (translucent == null) {
+                            translucent = new ArrayList<>();
+                        }
+                        translucent.add(type);
+                    } else {
+                        this.endBatch(type);
+                    }
+                }
+                if (translucent != null) {
+                    for (RenderType type : translucent) {
+                        this.endBatch(type);
+                    }
+                }
+                if (glints != null) {
+                    for (RenderType type : glints) {
+                        this.endBatch(type);
+                    }
+                }
+            }
+            super.endLastBatch();
+            trimCache();
+        }
+
+        /** 渲染中途异常时丢弃未提交的缓冲，防止下一帧带着脏状态继续绘制 */
+        void discardPending() {
+            //? if >=1.20.5 {
+            if (this.startedBuilders.isEmpty() && this.activeTypes.isEmpty()) {
+                return;
+            }
+            for (RenderType dirtyType : this.startedBuilders.keySet()) {
+                ByteBufferBuilder dirty = this.fixedBuffers.remove(dirtyType);
+                if (dirty != null) {
+                    dirty.close();
+                }
+                this.passCache.remove(dirtyType);
+            }
+            this.startedBuilders.clear();
+            this.activeTypes.clear();
+            this.lastSharedType = null;
+            //?} else {
+            /*if (this.startedBuffers.isEmpty() && this.activeTypes.isEmpty()) {
+                return;
+            }
+            for (BufferBuilder dirty : this.startedBuffers) {
+                if (dirty.building()) {
+                    dirty.discard();
+                }
+            }
+            this.startedBuffers.clear();
+            this.activeTypes.clear();
+            this.lastState = Optional.empty();
+            *///?}
+            trimCache();
+        }
+
+        private void trimCache() {
+            //? if >=1.20.5 {
+            if (this.startedBuilders.isEmpty() && this.fixedBuffers.size() > MAX_CACHED_BUFFERS) {
+                for (ByteBufferBuilder buf : this.fixedBuffers.values()) {
+                    buf.close();
+                }
+                this.fixedBuffers.clear();
+                this.passCache.clear();
+            }
+            //?} else {
+            /*if (this.startedBuffers.isEmpty() && this.fixedBuffers.size() > MAX_CACHED_BUFFERS) {
+                this.fixedBuffers.clear();
+                this.passCache.clear();
+            }
+            *///?}
+        }
+
+        private static int classifyPass(RenderType type) {
+            if (isGlintType(type)) {
+                return PASS_GLINT;
+            }
+            //? if >=1.20.5 {
+            if (type.sortOnUpload()) {
+                return PASS_TRANSLUCENT;
+            }
+            //?} else {
+            /*if (type.toString().toLowerCase(Locale.ROOT).contains("translucent")) {
+                return PASS_TRANSLUCENT;
+            }
+            *///?}
+            return PASS_NORMAL;
+        }
+
+        private static boolean isGlintType(RenderType type) {
+            if (type == RenderType.armorEntityGlint()
+                    || type == RenderType.glint()
+                    || type == RenderType.glintTranslucent()
+                    || type == RenderType.entityGlint()
+                    || type == RenderType.entityGlintDirect()
+                    //? if <1.20.5 {
+                    /*|| type == RenderType.armorGlint()
+                    || type == RenderType.glintDirect()
+                    *///?}
+            ) {
+                return true;
+            }
+            return type.toString().toLowerCase(Locale.ROOT).contains("glint");
+        }
     }
 
     /** 只要位置的四边形（模板、深度用，不写颜色） */
