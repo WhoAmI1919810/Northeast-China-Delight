@@ -6,7 +6,7 @@ main 分支为 1.21.1（NeoForge）开发主线；1.20.1（Forge）版本线见 
 
 ## 当前最新版本
 
-当前版本：**4.2.0**
+当前版本：**4.2.1**
 
 - Minecraft 1.21.1：NeoForge 21.1
 - Minecraft 1.20.1：Forge 47.1
@@ -14,6 +14,9 @@ main 分支为 1.21.1（NeoForge）开发主线；1.20.1（Forge）版本线见 
 需要[农夫乐事](https://github.com/vectorwing/FarmersDelight)作为前置。
 
 ## 更新记录
+
+**4.2.1**
+- 修复脸盆架上的镜子在渲染某些内容时导致游戏发生崩溃的问题
 
 **4.2.0**
 - 菜肴与状态效果
