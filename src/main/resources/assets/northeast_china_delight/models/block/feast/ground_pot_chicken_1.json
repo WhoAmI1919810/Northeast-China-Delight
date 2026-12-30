@@ -1,0 +1,42 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {"particle": "northeast_china_delight:block/feast/ground_pot_chicken", "food": "northeast_china_delight:block/feast/ground_pot_chicken"},
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "name": "Remaining broth",
+      "from": [4.0, 2.075, 4.0],
+      "to": [12.0, 2.075, 10.0],
+      "faces": {
+        "up": {"uv": [0, 10, 8, 16], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Chicken piece",
+      "from": [5.23, 2.035, 5.55],
+      "to": [8.23, 4.035, 7.55],
+      "rotation": {"angle": -22.5, "axis": "y", "origin": [6.73, 3.035, 6.55]},
+      "faces": {
+        "up": {"uv": [13, 0, 16, 2], "texture": "#food"},
+        "east": {"uv": [10, 3, 12, 5], "texture": "#food"},
+        "west": {"uv": [10, 3, 12, 5], "texture": "#food"},
+        "south": {"uv": [13, 3, 16, 5], "texture": "#food"},
+        "north": {"uv": [13, 3, 16, 5], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Last flatbread",
+      "from": [7.9, 2.045, 6.74],
+      "to": [10.9, 3.045, 9.74],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [9.4, 2.545, 8.24]},
+      "faces": {
+        "up": {"uv": [10, 6, 13, 9], "texture": "#food"},
+        "east": {"uv": [13, 9, 16, 10], "texture": "#food"},
+        "west": {"uv": [13, 9, 16, 10], "texture": "#food"},
+        "south": {"uv": [13, 9, 16, 10], "texture": "#food"},
+        "north": {"uv": [13, 9, 16, 10], "texture": "#food"}
+      }
+    }
+  ]
+}

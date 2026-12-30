@@ -1,154 +1,40 @@
 {
-  "variants": {
-    "facing=north,octopus=false,servings=0": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings1"
-    },
-    "facing=north,octopus=false,servings=1": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings1"
-    },
-    "facing=north,octopus=false,servings=2": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings2"
-    },
-    "facing=north,octopus=false,servings=3": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings3"
-    },
-    "facing=north,octopus=false,servings=4": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings4"
-    },
-    "facing=north,octopus=true,servings=0": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings1"
-    },
-    "facing=north,octopus=true,servings=1": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings1"
-    },
-    "facing=north,octopus=true,servings=2": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings2"
-    },
-    "facing=north,octopus=true,servings=3": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings3"
-    },
-    "facing=north,octopus=true,servings=4": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings4"
-    },
-    "facing=east,octopus=false,servings=0": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings1",
-      "y": 90
-    },
-    "facing=east,octopus=false,servings=1": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings1",
-      "y": 90
-    },
-    "facing=east,octopus=false,servings=2": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings2",
-      "y": 90
-    },
-    "facing=east,octopus=false,servings=3": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings3",
-      "y": 90
-    },
-    "facing=east,octopus=false,servings=4": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings4",
-      "y": 90
-    },
-    "facing=east,octopus=true,servings=0": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings1",
-      "y": 90
-    },
-    "facing=east,octopus=true,servings=1": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings1",
-      "y": 90
-    },
-    "facing=east,octopus=true,servings=2": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings2",
-      "y": 90
-    },
-    "facing=east,octopus=true,servings=3": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings3",
-      "y": 90
-    },
-    "facing=east,octopus=true,servings=4": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings4",
-      "y": 90
-    },
-    "facing=south,octopus=false,servings=0": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings1",
-      "y": 180
-    },
-    "facing=south,octopus=false,servings=1": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings1",
-      "y": 180
-    },
-    "facing=south,octopus=false,servings=2": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings2",
-      "y": 180
-    },
-    "facing=south,octopus=false,servings=3": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings3",
-      "y": 180
-    },
-    "facing=south,octopus=false,servings=4": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings4",
-      "y": 180
-    },
-    "facing=south,octopus=true,servings=0": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings1",
-      "y": 180
-    },
-    "facing=south,octopus=true,servings=1": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings1",
-      "y": 180
-    },
-    "facing=south,octopus=true,servings=2": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings2",
-      "y": 180
-    },
-    "facing=south,octopus=true,servings=3": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings3",
-      "y": 180
-    },
-    "facing=south,octopus=true,servings=4": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings4",
-      "y": 180
-    },
-    "facing=west,octopus=false,servings=0": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings1",
-      "y": 270
-    },
-    "facing=west,octopus=false,servings=1": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings1",
-      "y": 270
-    },
-    "facing=west,octopus=false,servings=2": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings2",
-      "y": 270
-    },
-    "facing=west,octopus=false,servings=3": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings3",
-      "y": 270
-    },
-    "facing=west,octopus=false,servings=4": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_servings4",
-      "y": 270
-    },
-    "facing=west,octopus=true,servings=0": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings1",
-      "y": 270
-    },
-    "facing=west,octopus=true,servings=1": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings1",
-      "y": 270
-    },
-    "facing=west,octopus=true,servings=2": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings2",
-      "y": 270
-    },
-    "facing=west,octopus=true,servings=3": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings3",
-      "y": 270
-    },
-    "facing=west,octopus=true,servings=4": {
-      "model": "northeast_china_delight:block/mystery_stew_pot_octopus_servings4",
-      "y": 270
-    }
-  }
+  "multipart": [
+    {"when": {"facing": "north"}, "apply": {"model": "northeast_china_delight:block/feast/enamel_basin"}},
+    {"when": {"facing": "east"}, "apply": {"model": "northeast_china_delight:block/feast/enamel_basin", "y": 90}},
+    {"when": {"facing": "south"}, "apply": {"model": "northeast_china_delight:block/feast/enamel_basin", "y": 180}},
+    {"when": {"facing": "west"}, "apply": {"model": "northeast_china_delight:block/feast/enamel_basin", "y": 270}},
+    {"when": {"facing": "north", "servings": "1", "octopus": "false"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_1"}},
+    {"when": {"facing": "east", "servings": "1", "octopus": "false"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_1", "y": 90}},
+    {"when": {"facing": "south", "servings": "1", "octopus": "false"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_1", "y": 180}},
+    {"when": {"facing": "west", "servings": "1", "octopus": "false"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_1", "y": 270}},
+    {"when": {"facing": "north", "servings": "2", "octopus": "false"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_2"}},
+    {"when": {"facing": "east", "servings": "2", "octopus": "false"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_2", "y": 90}},
+    {"when": {"facing": "south", "servings": "2", "octopus": "false"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_2", "y": 180}},
+    {"when": {"facing": "west", "servings": "2", "octopus": "false"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_2", "y": 270}},
+    {"when": {"facing": "north", "servings": "3", "octopus": "false"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_3"}},
+    {"when": {"facing": "east", "servings": "3", "octopus": "false"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_3", "y": 90}},
+    {"when": {"facing": "south", "servings": "3", "octopus": "false"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_3", "y": 180}},
+    {"when": {"facing": "west", "servings": "3", "octopus": "false"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_3", "y": 270}},
+    {"when": {"facing": "north", "servings": "4", "octopus": "false"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_4"}},
+    {"when": {"facing": "east", "servings": "4", "octopus": "false"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_4", "y": 90}},
+    {"when": {"facing": "south", "servings": "4", "octopus": "false"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_4", "y": 180}},
+    {"when": {"facing": "west", "servings": "4", "octopus": "false"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_4", "y": 270}},
+    {"when": {"facing": "north", "servings": "1", "octopus": "true"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_octopus_1"}},
+    {"when": {"facing": "east", "servings": "1", "octopus": "true"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_octopus_1", "y": 90}},
+    {"when": {"facing": "south", "servings": "1", "octopus": "true"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_octopus_1", "y": 180}},
+    {"when": {"facing": "west", "servings": "1", "octopus": "true"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_octopus_1", "y": 270}},
+    {"when": {"facing": "north", "servings": "2", "octopus": "true"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_octopus_2"}},
+    {"when": {"facing": "east", "servings": "2", "octopus": "true"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_octopus_2", "y": 90}},
+    {"when": {"facing": "south", "servings": "2", "octopus": "true"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_octopus_2", "y": 180}},
+    {"when": {"facing": "west", "servings": "2", "octopus": "true"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_octopus_2", "y": 270}},
+    {"when": {"facing": "north", "servings": "3", "octopus": "true"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_octopus_3"}},
+    {"when": {"facing": "east", "servings": "3", "octopus": "true"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_octopus_3", "y": 90}},
+    {"when": {"facing": "south", "servings": "3", "octopus": "true"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_octopus_3", "y": 180}},
+    {"when": {"facing": "west", "servings": "3", "octopus": "true"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_octopus_3", "y": 270}},
+    {"when": {"facing": "north", "servings": "4", "octopus": "true"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_octopus_4"}},
+    {"when": {"facing": "east", "servings": "4", "octopus": "true"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_octopus_4", "y": 90}},
+    {"when": {"facing": "south", "servings": "4", "octopus": "true"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_octopus_4", "y": 180}},
+    {"when": {"facing": "west", "servings": "4", "octopus": "true"}, "apply": {"model": "northeast_china_delight:block/feast/mystery_stew_octopus_4", "y": 270}}
+  ]
 }

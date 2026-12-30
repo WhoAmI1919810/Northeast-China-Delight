@@ -1,0 +1,56 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {"particle": "northeast_china_delight:block/feast/slaughter_feast", "food": "northeast_china_delight:block/feast/slaughter_feast"},
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "name": "Golden broth and shredded cabbage",
+      "from": [3.0, 4.96, 3.0],
+      "to": [13.0, 4.96, 13.0],
+      "faces": {
+        "up": {"uv": [0, 0, 10, 10], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Blood sausage A",
+      "from": [3.83, 4.51, 3.98],
+      "to": [6.83, 6.51, 6.98],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [5.33, 5.51, 5.48]},
+      "faces": {
+        "up": {"uv": [10, 0, 13, 3], "texture": "#food"},
+        "east": {"uv": [10, 3, 13, 5], "texture": "#food"},
+        "west": {"uv": [10, 3, 13, 5], "texture": "#food"},
+        "north": {"uv": [13, 3, 16, 5], "texture": "#food"},
+        "south": {"uv": [13, 3, 16, 5], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Pork belly A",
+      "from": [5.56, 5.48, 5.44],
+      "to": [8.56, 6.48, 10.44],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [7.06, 5.98, 7.94]},
+      "faces": {
+        "up": {"uv": [10, 5, 13, 10], "texture": "#food"},
+        "east": {"uv": [8, 10, 13, 11], "texture": "#food"},
+        "west": {"uv": [8, 10, 13, 11], "texture": "#food"},
+        "north": {"uv": [13, 10, 16, 11], "texture": "#food"},
+        "south": {"uv": [13, 10, 16, 11], "texture": "#food"},
+        "down": {"uv": [10, 5, 13, 10], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Blood sausage B",
+      "from": [9.19, 4.47, 3.87],
+      "to": [12.19, 6.47, 6.87],
+      "rotation": {"angle": -22.5, "axis": "y", "origin": [10.69, 5.47, 5.37]},
+      "faces": {
+        "up": {"uv": [13, 0, 16, 3], "texture": "#food", "rotation": 90},
+        "east": {"uv": [10, 3, 13, 5], "texture": "#food"},
+        "west": {"uv": [10, 3, 13, 5], "texture": "#food"},
+        "north": {"uv": [13, 3, 16, 5], "texture": "#food"},
+        "south": {"uv": [13, 3, 16, 5], "texture": "#food"}
+      }
+    }
+  ]
+}
