@@ -1,0 +1,56 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {"particle": "northeast_china_delight:block/feast/mystery_stew_octopus", "food": "northeast_china_delight:block/feast/mystery_stew_octopus"},
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "name": "Remaining broth",
+      "from": [4.0, 2.075, 4.0],
+      "to": [12.0, 2.075, 10.0],
+      "faces": {
+        "up": {"uv": [0, 10, 8, 16], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Small mantle",
+      "from": [6.5, 2.025, 5.5],
+      "to": [9.5, 4.025, 8.5],
+      "rotation": {"angle": -22.5, "axis": "y", "origin": [8, 3.025, 7]},
+      "faces": {
+        "up": {"uv": [11, 0, 14, 3], "texture": "#food"},
+        "east": {"uv": [11, 5, 14, 7], "texture": "#food"},
+        "west": {"uv": [11, 5, 14, 7], "texture": "#food"},
+        "north": {"uv": [11, 5, 14, 7], "texture": "#food"},
+        "south": {"uv": [11, 10, 14, 12], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Octopus arm",
+      "from": [4.42, 2.035, 7.31],
+      "to": [7.42, 3.035, 8.31],
+      "rotation": {"angle": -22.5, "axis": "y", "origin": [5.92, 2.535, 7.81]},
+      "faces": {
+        "up": {"uv": [10, 13, 13, 14], "texture": "#food"},
+        "east": {"uv": [10, 14, 11, 15], "texture": "#food"},
+        "west": {"uv": [10, 14, 11, 15], "texture": "#food"},
+        "north": {"uv": [10, 14, 13, 15], "texture": "#food"},
+        "south": {"uv": [10, 14, 13, 15], "texture": "#food"},
+        "down": {"uv": [10, 15, 13, 16], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Octopus arm",
+      "from": [8.6, 2.055, 5.96],
+      "to": [11.6, 3.055, 6.96],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [10.1, 2.555, 6.46]},
+      "faces": {
+        "up": {"uv": [10, 13, 13, 14], "texture": "#food"},
+        "east": {"uv": [10, 14, 11, 15], "texture": "#food"},
+        "north": {"uv": [10, 14, 13, 15], "texture": "#food"},
+        "south": {"uv": [10, 14, 13, 15], "texture": "#food"},
+        "down": {"uv": [10, 15, 13, 16], "texture": "#food"}
+      }
+    }
+  ]
+}

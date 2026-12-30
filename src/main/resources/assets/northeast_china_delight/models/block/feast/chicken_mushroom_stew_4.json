@@ -1,0 +1,175 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {"particle": "northeast_china_delight:block/feast/chicken_mushroom_stew", "food": "northeast_china_delight:block/feast/chicken_mushroom_stew"},
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "name": "Chicken broth and vermicelli",
+      "from": [3.0, 8.78, 3.0],
+      "to": [13.0, 8.78, 13.0],
+      "faces": {
+        "up": {"uv": [0, 0, 10, 10], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Hazel mushroom stalk",
+      "from": [9.14, 8.26, 5.42],
+      "to": [10.14, 10.26, 6.42],
+      "rotation": {"angle": -22.5, "axis": "z", "origin": [9.64, 9.26, 5.92]},
+      "faces": {
+        "east": {"uv": [9, 10, 10, 12], "texture": "#food"},
+        "west": {"uv": [9, 10, 10, 12], "texture": "#food"},
+        "south": {"uv": [8, 10, 9, 12], "texture": "#food"},
+        "north": {"uv": [8, 10, 9, 12], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Hazel mushroom cap",
+      "from": [8.14, 10.26, 4.42],
+      "to": [11.14, 11.26, 7.42],
+      "rotation": {"angle": -22.5, "axis": "z", "origin": [9.64, 9.26, 5.92]},
+      "faces": {
+        "up": {"uv": [10, 6, 13, 9], "texture": "#food"},
+        "east": {"uv": [10, 9, 13, 10], "texture": "#food"},
+        "west": {"uv": [10, 9, 13, 10], "texture": "#food"},
+        "south": {"uv": [10, 9, 13, 10], "texture": "#food"},
+        "north": {"uv": [10, 9, 13, 10], "texture": "#food"},
+        "down": {"uv": [13, 6, 16, 9], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Chicken piece",
+      "from": [3.98, 8.56, 5.02],
+      "to": [6.98, 10.56, 7.02],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [5.48, 9.56, 6.02]},
+      "faces": {
+        "up": {"uv": [13, 0, 16, 2], "texture": "#food"},
+        "east": {"uv": [10, 3, 12, 5], "texture": "#food"},
+        "west": {"uv": [10, 3, 12, 5], "texture": "#food"},
+        "south": {"uv": [13, 3, 16, 5], "texture": "#food"},
+        "north": {"uv": [13, 3, 16, 5], "texture": "#food"}
+      }
+    },
+    {
+      "name": "New potato",
+      "from": [9.95, 8.14, 7.61],
+      "to": [11.95, 10.14, 9.61],
+      "rotation": {"angle": -22.5, "axis": "y", "origin": [10.95, 9.14, 8.61]},
+      "faces": {
+        "up": {"uv": [14, 10, 16, 12], "texture": "#food"},
+        "east": {"uv": [14, 12, 16, 14], "texture": "#food"},
+        "west": {"uv": [14, 12, 16, 14], "texture": "#food"},
+        "south": {"uv": [14, 12, 16, 14], "texture": "#food"},
+        "north": {"uv": [14, 12, 16, 14], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Glazed drumstick",
+      "from": [5.32, 8.23, 8.35],
+      "to": [8.32, 11.23, 11.35],
+      "rotation": {"angle": 45, "axis": "z", "origin": [6.82, 9.73, 9.85]},
+      "faces": {
+        "up": {"uv": [10, 0, 13, 3], "texture": "#food"},
+        "east": {"uv": [10, 3, 13, 6], "texture": "#food"},
+        "west": {"uv": [10, 3, 13, 6], "texture": "#food"},
+        "south": {"uv": [13, 3, 16, 6], "texture": "#food"},
+        "north": {"uv": [13, 3, 16, 6], "texture": "#food"},
+        "down": {"uv": [10, 0, 13, 3], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Drumstick bone",
+      "from": [6.32, 11.23, 9.35],
+      "to": [7.32, 13.23, 10.35],
+      "rotation": {"angle": 45, "axis": "z", "origin": [6.82, 9.73, 9.85]},
+      "faces": {
+        "east": {"uv": [8, 10, 9, 12], "texture": "#food"},
+        "west": {"uv": [8, 10, 9, 12], "texture": "#food"},
+        "south": {"uv": [9, 10, 10, 12], "texture": "#food"},
+        "north": {"uv": [9, 10, 10, 12], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Knuckle",
+      "from": [6.32, 13.23, 8.85],
+      "to": [7.32, 14.23, 10.85],
+      "rotation": {"angle": 45, "axis": "z", "origin": [6.82, 9.73, 9.85]},
+      "faces": {
+        "up": {"uv": [8, 12, 9, 14], "texture": "#food"},
+        "east": {"uv": [8, 12, 9, 14], "texture": "#food", "rotation": 90},
+        "west": {"uv": [8, 12, 9, 14], "texture": "#food", "rotation": 90},
+        "south": {"uv": [9, 12, 10, 13], "texture": "#food"},
+        "north": {"uv": [9, 12, 10, 13], "texture": "#food"},
+        "down": {"uv": [9, 12, 10, 14], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Scallions",
+      "from": [6.47, 8.98, 6.71],
+      "to": [9.47, 9.98, 7.71],
+      "rotation": {"angle": -45, "axis": "z", "origin": [7.97, 9.48, 7.21]},
+      "faces": {
+        "up": {"uv": [10, 10, 13, 11], "texture": "#food"},
+        "west": {"uv": [10, 11, 11, 12], "texture": "#food"},
+        "south": {"uv": [10, 11, 13, 12], "texture": "#food"},
+        "north": {"uv": [10, 11, 13, 12], "texture": "#food"},
+        "down": {"uv": [10, 11, 13, 12], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Hazel mushroom stalk",
+      "from": [9.73, 8.53, 9.91],
+      "to": [10.73, 10.53, 10.91],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [10.23, 9.53, 10.41]},
+      "faces": {
+        "east": {"uv": [9, 10, 10, 12], "texture": "#food"},
+        "west": {"uv": [9, 10, 10, 12], "texture": "#food"},
+        "south": {"uv": [8, 10, 9, 12], "texture": "#food"},
+        "north": {"uv": [8, 10, 9, 12], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Hazel mushroom cap",
+      "from": [8.73, 10.53, 8.91],
+      "to": [11.73, 11.53, 11.91],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [10.23, 9.53, 10.41]},
+      "faces": {
+        "up": {"uv": [10, 6, 13, 9], "texture": "#food"},
+        "east": {"uv": [10, 9, 13, 10], "texture": "#food"},
+        "west": {"uv": [10, 9, 13, 10], "texture": "#food"},
+        "south": {"uv": [10, 9, 13, 10], "texture": "#food"},
+        "north": {"uv": [10, 9, 13, 10], "texture": "#food"},
+        "down": {"uv": [13, 6, 16, 9], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Folded napa cabbage",
+      "from": [6.63, 8.46, 3.43],
+      "to": [8.63, 9.46, 6.43],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [7.63, 8.96, 4.93]},
+      "faces": {
+        "up": {"uv": [10, 12, 12, 15], "texture": "#food"},
+        "east": {"uv": [10, 15, 13, 16], "texture": "#food"},
+        "west": {"uv": [10, 15, 13, 16], "texture": "#food"},
+        "south": {"uv": [10, 15, 12, 16], "texture": "#food"},
+        "north": {"uv": [10, 15, 12, 16], "texture": "#food"},
+        "down": {"uv": [10, 12, 12, 15], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Spring onion",
+      "from": [7.1, 10.19, 7.5],
+      "to": [9.1, 11.19, 8.5],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [8.1, 10.69, 8]},
+      "faces": {
+        "up": {"uv": [10, 10, 12, 11], "texture": "#food"},
+        "east": {"uv": [10, 11, 11, 12], "texture": "#food"},
+        "west": {"uv": [10, 11, 11, 12], "texture": "#food"},
+        "south": {"uv": [10, 11, 12, 12], "texture": "#food"},
+        "north": {"uv": [10, 11, 12, 12], "texture": "#food"},
+        "down": {"uv": [10, 11, 12, 12], "texture": "#food"}
+      }
+    }
+  ]
+}

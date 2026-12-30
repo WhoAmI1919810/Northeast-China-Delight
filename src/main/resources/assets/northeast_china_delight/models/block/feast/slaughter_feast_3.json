@@ -1,0 +1,83 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {"particle": "northeast_china_delight:block/feast/slaughter_feast", "food": "northeast_china_delight:block/feast/slaughter_feast"},
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "name": "Golden broth and shredded cabbage",
+      "from": [3.0, 6.81, 3.0],
+      "to": [13.0, 6.81, 13.0],
+      "faces": {
+        "up": {"uv": [0, 0, 10, 10], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Blood sausage A",
+      "from": [3.83, 6.36, 3.98],
+      "to": [6.83, 8.36, 6.98],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [5.33, 7.36, 5.48]},
+      "faces": {
+        "up": {"uv": [10, 0, 13, 3], "texture": "#food"},
+        "east": {"uv": [10, 3, 13, 5], "texture": "#food"},
+        "west": {"uv": [10, 3, 13, 5], "texture": "#food"},
+        "north": {"uv": [13, 3, 16, 5], "texture": "#food"},
+        "south": {"uv": [13, 3, 16, 5], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Pork belly A",
+      "from": [5.56, 7.33, 5.44],
+      "to": [8.56, 8.33, 10.44],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [7.06, 7.83, 7.94]},
+      "faces": {
+        "up": {"uv": [10, 5, 13, 10], "texture": "#food"},
+        "east": {"uv": [8, 10, 13, 11], "texture": "#food"},
+        "west": {"uv": [8, 10, 13, 11], "texture": "#food"},
+        "north": {"uv": [13, 10, 16, 11], "texture": "#food"},
+        "south": {"uv": [13, 10, 16, 11], "texture": "#food"},
+        "down": {"uv": [10, 5, 13, 10], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Blood sausage B",
+      "from": [9.19, 6.32, 3.87],
+      "to": [12.19, 8.32, 6.87],
+      "rotation": {"angle": -22.5, "axis": "y", "origin": [10.69, 7.32, 5.37]},
+      "faces": {
+        "up": {"uv": [13, 0, 16, 3], "texture": "#food", "rotation": 90},
+        "east": {"uv": [10, 3, 13, 5], "texture": "#food"},
+        "west": {"uv": [10, 3, 13, 5], "texture": "#food"},
+        "north": {"uv": [13, 3, 16, 5], "texture": "#food"},
+        "south": {"uv": [13, 3, 16, 5], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Blood sausage C",
+      "from": [9.1, 6.42, 9.01],
+      "to": [12.1, 8.42, 12.01],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [10.6, 7.42, 10.51]},
+      "faces": {
+        "up": {"uv": [10, 0, 13, 3], "texture": "#food", "rotation": 180},
+        "east": {"uv": [10, 3, 13, 5], "texture": "#food"},
+        "west": {"uv": [10, 3, 13, 5], "texture": "#food"},
+        "north": {"uv": [13, 3, 16, 5], "texture": "#food"},
+        "south": {"uv": [13, 3, 16, 5], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Pork belly B",
+      "from": [7.92, 7.25, 5.54],
+      "to": [10.92, 8.25, 10.54],
+      "rotation": {"angle": -22.5, "axis": "z", "origin": [9.42, 7.75, 8.04]},
+      "faces": {
+        "up": {"uv": [13, 5, 16, 10], "texture": "#food"},
+        "east": {"uv": [8, 11, 13, 12], "texture": "#food"},
+        "west": {"uv": [8, 11, 13, 12], "texture": "#food"},
+        "north": {"uv": [13, 11, 16, 12], "texture": "#food"},
+        "south": {"uv": [13, 11, 16, 12], "texture": "#food"},
+        "down": {"uv": [13, 5, 16, 10], "texture": "#food"}
+      }
+    }
+  ]
+}

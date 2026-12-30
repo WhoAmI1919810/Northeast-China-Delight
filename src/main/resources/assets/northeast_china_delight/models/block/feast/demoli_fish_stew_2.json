@@ -1,0 +1,81 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {"particle": "northeast_china_delight:block/feast/demoli_fish_stew", "food": "northeast_china_delight:block/feast/demoli_fish_stew"},
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "name": "Fish broth and vermicelli",
+      "from": [3.0, 4.96, 3.0],
+      "to": [13.0, 4.96, 13.0],
+      "faces": {
+        "up": {"uv": [0, 0, 10, 10], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Scored fish",
+      "from": [6.27, 4.81, 6.44],
+      "to": [10.27, 6.81, 10.44],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [8.27, 4.96, 8.44]},
+      "faces": {
+        "up": {"uv": [10, 0, 14, 4], "texture": "#food"},
+        "east": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "west": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "south": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "north": {"uv": [10, 4, 14, 6], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Fish head",
+      "from": [3.27, 4.64, 6.94],
+      "to": [6.27, 6.64, 9.94],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [8.27, 4.96, 8.44]},
+      "faces": {
+        "up": {"uv": [10, 6, 13, 9], "texture": "#food"},
+        "west": {"uv": [13, 7, 16, 9], "texture": "#food"},
+        "south": {"uv": [13, 7, 16, 9], "texture": "#food"},
+        "north": {"uv": [13, 7, 16, 9], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Tail root",
+      "from": [10.27, 4.48, 7.44],
+      "to": [11.27, 6.48, 9.44],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [8.27, 4.96, 8.44]},
+      "faces": {
+        "up": {"uv": [14, 4, 15, 6], "texture": "#food"},
+        "east": {"uv": [14, 4, 16, 6], "texture": "#food"},
+        "south": {"uv": [14, 4, 15, 6], "texture": "#food"},
+        "north": {"uv": [14, 4, 15, 6], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Near fork",
+      "from": [10.78, 6.22, 7.07],
+      "to": [12.78, 7.22, 8.07],
+      "rotation": {"angle": 45, "axis": "z", "origin": [11.78, 6.72, 7.57]},
+      "faces": {
+        "up": {"uv": [14, 6, 16, 7], "texture": "#food"},
+        "east": {"uv": [13, 6, 14, 7], "texture": "#food"},
+        "west": {"uv": [13, 6, 14, 7], "texture": "#food"},
+        "south": {"uv": [14, 6, 16, 7], "texture": "#food"},
+        "north": {"uv": [14, 6, 16, 7], "texture": "#food"},
+        "down": {"uv": [14, 6, 16, 7], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Far fork",
+      "from": [10.66, 6.3, 5.01],
+      "to": [11.66, 7.3, 7.01],
+      "rotation": {"angle": 45, "axis": "x", "origin": [11.16, 6.8, 6.01]},
+      "faces": {
+        "up": {"uv": [14, 6, 16, 7], "texture": "#food", "rotation": 90},
+        "east": {"uv": [14, 6, 16, 7], "texture": "#food"},
+        "west": {"uv": [14, 6, 16, 7], "texture": "#food"},
+        "south": {"uv": [13, 6, 14, 7], "texture": "#food"},
+        "north": {"uv": [13, 6, 14, 7], "texture": "#food"},
+        "down": {"uv": [14, 6, 16, 7], "texture": "#food", "rotation": 90}
+      }
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {"particle": "northeast_china_delight:block/feast/mystery_stew", "food": "northeast_china_delight:block/feast/mystery_stew"},
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "name": "Broth",
+      "from": [3.0, 4.96, 3.0],
+      "to": [13.0, 4.96, 13.0],
+      "faces": {
+        "up": {"uv": [0, 0, 10, 10], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Wrapped morsel",
+      "from": [7.38, 4.75, 7.34],
+      "to": [11.38, 6.75, 11.34],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [9.38, 5.75, 9.34]},
+      "faces": {
+        "up": {"uv": [10, 0, 14, 4], "texture": "#food"},
+        "east": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "west": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "north": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "south": {"uv": [10, 4, 14, 6], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Violet cap",
+      "from": [4.39, 5.9, 4.37],
+      "to": [7.39, 6.9, 7.37],
+      "rotation": {"angle": -22.5, "axis": "y", "origin": [5.89, 6.4, 5.87]},
+      "faces": {
+        "up": {"uv": [10, 6, 13, 9], "texture": "#food"},
+        "east": {"uv": [10, 9, 13, 10], "texture": "#food"},
+        "west": {"uv": [10, 9, 13, 10], "texture": "#food"},
+        "north": {"uv": [10, 9, 13, 10], "texture": "#food"},
+        "south": {"uv": [10, 9, 13, 10], "texture": "#food"},
+        "down": {"uv": [10, 10, 13, 13], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Stem",
+      "from": [5.39, 4.91, 5.37],
+      "to": [6.39, 5.91, 6.37],
+      "rotation": {"angle": -22.5, "axis": "y", "origin": [5.89, 5.41, 5.87]},
+      "faces": {
+        "east": {"uv": [13, 11, 14, 12], "texture": "#food"},
+        "west": {"uv": [13, 11, 14, 12], "texture": "#food"},
+        "north": {"uv": [13, 11, 14, 12], "texture": "#food"},
+        "south": {"uv": [13, 11, 14, 12], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Violet bud",
+      "from": [9.22, 4.63, 4.18],
+      "to": [11.22, 6.63, 6.18],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [10.22, 5.63, 5.18]},
+      "faces": {
+        "up": {"uv": [14, 0, 16, 2], "texture": "#food"},
+        "east": {"uv": [14, 2, 16, 4], "texture": "#food"},
+        "west": {"uv": [14, 2, 16, 4], "texture": "#food"},
+        "north": {"uv": [14, 2, 16, 4], "texture": "#food"},
+        "south": {"uv": [14, 2, 16, 4], "texture": "#food"}
+      }
+    }
+  ]
+}

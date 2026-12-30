@@ -1,0 +1,122 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {"particle": "northeast_china_delight:block/feast/demoli_fish_stew", "food": "northeast_china_delight:block/feast/demoli_fish_stew"},
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "name": "Fish broth and vermicelli",
+      "from": [3.0, 6.81, 3.0],
+      "to": [13.0, 6.81, 13.0],
+      "faces": {
+        "up": {"uv": [0, 0, 10, 10], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Scored fish",
+      "from": [6.27, 6.66, 6.44],
+      "to": [10.27, 8.66, 10.44],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [8.27, 6.81, 8.44]},
+      "faces": {
+        "up": {"uv": [10, 0, 14, 4], "texture": "#food"},
+        "east": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "west": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "south": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "north": {"uv": [10, 4, 14, 6], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Fish head",
+      "from": [3.27, 6.49, 6.94],
+      "to": [6.27, 8.49, 9.94],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [8.27, 6.81, 8.44]},
+      "faces": {
+        "up": {"uv": [10, 6, 13, 9], "texture": "#food"},
+        "west": {"uv": [13, 7, 16, 9], "texture": "#food"},
+        "south": {"uv": [13, 7, 16, 9], "texture": "#food"},
+        "north": {"uv": [13, 7, 16, 9], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Tail root",
+      "from": [10.27, 6.33, 7.44],
+      "to": [11.27, 8.33, 9.44],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [8.27, 6.81, 8.44]},
+      "faces": {
+        "up": {"uv": [14, 4, 15, 6], "texture": "#food"},
+        "east": {"uv": [14, 4, 16, 6], "texture": "#food"},
+        "south": {"uv": [14, 4, 15, 6], "texture": "#food"},
+        "north": {"uv": [14, 4, 15, 6], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Near fork",
+      "from": [10.78, 8.07, 7.07],
+      "to": [12.78, 9.07, 8.07],
+      "rotation": {"angle": 45, "axis": "z", "origin": [11.78, 8.57, 7.57]},
+      "faces": {
+        "up": {"uv": [14, 6, 16, 7], "texture": "#food"},
+        "east": {"uv": [13, 6, 14, 7], "texture": "#food"},
+        "west": {"uv": [13, 6, 14, 7], "texture": "#food"},
+        "south": {"uv": [14, 6, 16, 7], "texture": "#food"},
+        "north": {"uv": [14, 6, 16, 7], "texture": "#food"},
+        "down": {"uv": [14, 6, 16, 7], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Far fork",
+      "from": [10.66, 8.15, 5.01],
+      "to": [11.66, 9.15, 7.01],
+      "rotation": {"angle": 45, "axis": "x", "origin": [11.16, 8.65, 6.01]},
+      "faces": {
+        "up": {"uv": [14, 6, 16, 7], "texture": "#food", "rotation": 90},
+        "east": {"uv": [14, 6, 16, 7], "texture": "#food"},
+        "west": {"uv": [14, 6, 16, 7], "texture": "#food"},
+        "south": {"uv": [13, 6, 14, 7], "texture": "#food"},
+        "north": {"uv": [13, 6, 14, 7], "texture": "#food"},
+        "down": {"uv": [14, 6, 16, 7], "texture": "#food", "rotation": 90}
+      }
+    },
+    {
+      "name": "Tofu",
+      "from": [5.11, 6.44, 4.29],
+      "to": [7.11, 8.44, 6.29],
+      "rotation": {"angle": -22.5, "axis": "y", "origin": [6.11, 7.44, 5.29]},
+      "faces": {
+        "up": {"uv": [14, 0, 16, 2], "texture": "#food"},
+        "east": {"uv": [14, 2, 16, 4], "texture": "#food"},
+        "west": {"uv": [14, 2, 16, 4], "texture": "#food"},
+        "south": {"uv": [14, 2, 16, 4], "texture": "#food"},
+        "north": {"uv": [14, 2, 16, 4], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Tofu",
+      "from": [9.61, 6.64, 9.52],
+      "to": [11.61, 8.64, 11.52],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [10.61, 7.64, 10.52]},
+      "faces": {
+        "up": {"uv": [14, 0, 16, 2], "texture": "#food"},
+        "east": {"uv": [14, 2, 16, 4], "texture": "#food"},
+        "west": {"uv": [14, 2, 16, 4], "texture": "#food"},
+        "south": {"uv": [14, 2, 16, 4], "texture": "#food"},
+        "north": {"uv": [14, 2, 16, 4], "texture": "#food"},
+        "down": {"uv": [14, 2, 16, 4], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Scallion stalk",
+      "from": [7.38, 8.58, 6.99],
+      "to": [9.38, 9.58, 7.99],
+      "rotation": {"angle": -22.5, "axis": "y", "origin": [8.38, 9.08, 7.49]},
+      "faces": {
+        "up": {"uv": [10, 10, 12, 11], "texture": "#food"},
+        "east": {"uv": [10, 11, 11, 12], "texture": "#food"},
+        "west": {"uv": [10, 11, 11, 12], "texture": "#food"},
+        "south": {"uv": [10, 11, 12, 12], "texture": "#food"},
+        "north": {"uv": [10, 11, 12, 12], "texture": "#food"},
+        "down": {"uv": [10, 11, 12, 12], "texture": "#food"}
+      }
+    }
+  ]
+}

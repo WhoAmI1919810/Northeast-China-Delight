@@ -1,0 +1,120 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {"particle": "northeast_china_delight:block/feast/enamel_basin", "enamel": "northeast_china_delight:block/feast/enamel_basin"},
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "name": "Foot",
+      "from": [3, 0, 3],
+      "to": [13, 1, 13],
+      "faces": {
+        "north": {"uv": [1, 15, 11, 16], "texture": "#enamel"},
+        "south": {"uv": [1, 15, 11, 16], "texture": "#enamel"},
+        "east": {"uv": [1, 15, 11, 16], "texture": "#enamel"},
+        "west": {"uv": [1, 15, 11, 16], "texture": "#enamel"},
+        "down": {"uv": [1, 6, 11, 16], "texture": "#enamel", "cullface": "down"}
+      }
+    },
+    {
+      "name": "Floor",
+      "from": [3, 1, 3],
+      "to": [13, 2, 13],
+      "faces": {
+        "up": {"uv": [1, 6, 11, 16], "texture": "#enamel"}
+      }
+    },
+    {
+      "name": "North wall",
+      "from": [2, 1, 2],
+      "to": [14, 8, 3],
+      "faces": {
+        "north": {"uv": [0, 0, 12, 7], "texture": "#enamel"},
+        "south": {"uv": [0, 7, 12, 14], "texture": "#enamel"},
+        "east": {"uv": [0, 0, 1, 7], "texture": "#enamel"},
+        "west": {"uv": [11, 0, 12, 7], "texture": "#enamel"},
+        "down": {"uv": [0, 15, 12, 16], "texture": "#enamel"}
+      }
+    },
+    {
+      "name": "South wall",
+      "from": [2, 1, 13],
+      "to": [14, 8, 14],
+      "faces": {
+        "south": {"uv": [0, 0, 12, 7], "texture": "#enamel"},
+        "north": {"uv": [0, 7, 12, 14], "texture": "#enamel"},
+        "east": {"uv": [0, 0, 1, 7], "texture": "#enamel"},
+        "west": {"uv": [11, 0, 12, 7], "texture": "#enamel"},
+        "down": {"uv": [0, 15, 12, 16], "texture": "#enamel"}
+      }
+    },
+    {
+      "name": "West wall",
+      "from": [2, 1, 3],
+      "to": [3, 8, 13],
+      "faces": {
+        "west": {"uv": [1, 0, 11, 7], "texture": "#enamel"},
+        "east": {"uv": [1, 7, 11, 14], "texture": "#enamel"},
+        "down": {"uv": [1, 15, 11, 16], "texture": "#enamel", "rotation": 90}
+      }
+    },
+    {
+      "name": "East wall",
+      "from": [13, 1, 3],
+      "to": [14, 8, 13],
+      "faces": {
+        "east": {"uv": [1, 0, 11, 7], "texture": "#enamel"},
+        "west": {"uv": [1, 7, 11, 14], "texture": "#enamel"},
+        "down": {"uv": [1, 15, 11, 16], "texture": "#enamel", "rotation": 90}
+      }
+    },
+    {
+      "name": "North rolled rim",
+      "from": [1, 8, 1],
+      "to": [15, 9, 3],
+      "faces": {
+        "north": {"uv": [14, 0, 15, 14], "texture": "#enamel", "rotation": 90},
+        "south": {"uv": [15, 0, 16, 14], "texture": "#enamel", "rotation": 90},
+        "east": {"uv": [14, 0, 15, 2], "texture": "#enamel", "rotation": 90},
+        "west": {"uv": [14, 0, 15, 2], "texture": "#enamel", "rotation": 90},
+        "up": {"uv": [12, 0, 14, 14], "texture": "#enamel", "rotation": 90},
+        "down": {"uv": [12, 0, 14, 14], "texture": "#enamel", "rotation": 90}
+      }
+    },
+    {
+      "name": "South rolled rim",
+      "from": [1, 8, 13],
+      "to": [15, 9, 15],
+      "faces": {
+        "south": {"uv": [14, 0, 15, 14], "texture": "#enamel", "rotation": 90},
+        "north": {"uv": [15, 0, 16, 14], "texture": "#enamel", "rotation": 90},
+        "east": {"uv": [14, 0, 15, 2], "texture": "#enamel", "rotation": 90},
+        "west": {"uv": [14, 0, 15, 2], "texture": "#enamel", "rotation": 90},
+        "up": {"uv": [12, 0, 14, 14], "texture": "#enamel", "rotation": 270},
+        "down": {"uv": [12, 0, 14, 14], "texture": "#enamel", "rotation": 270}
+      }
+    },
+    {
+      "name": "West rolled rim",
+      "from": [1, 8, 3],
+      "to": [3, 9, 13],
+      "faces": {
+        "west": {"uv": [14, 2, 15, 12], "texture": "#enamel", "rotation": 90},
+        "east": {"uv": [15, 2, 16, 12], "texture": "#enamel", "rotation": 90},
+        "up": {"uv": [12, 2, 14, 12], "texture": "#enamel"},
+        "down": {"uv": [12, 2, 14, 12], "texture": "#enamel"}
+      }
+    },
+    {
+      "name": "East rolled rim",
+      "from": [13, 8, 3],
+      "to": [15, 9, 13],
+      "faces": {
+        "east": {"uv": [14, 2, 15, 12], "texture": "#enamel", "rotation": 90},
+        "west": {"uv": [15, 2, 16, 12], "texture": "#enamel", "rotation": 90},
+        "up": {"uv": [12, 2, 14, 12], "texture": "#enamel", "rotation": 180},
+        "down": {"uv": [12, 2, 14, 12], "texture": "#enamel", "rotation": 180}
+      }
+    }
+  ]
+}
