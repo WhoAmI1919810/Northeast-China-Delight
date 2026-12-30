@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {"particle": "northeast_china_delight:block/feast/steamed_rice", "food": "northeast_china_delight:block/feast/steamed_rice"},
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "name": "Steamed rice",
+      "from": [3.0, 4.96, 3.0],
+      "to": [13.0, 4.96, 13.0],
+      "faces": {
+        "up": {"uv": [0, 0, 10, 10], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Steamed grains",
+      "from": [4.61, 4.63, 4.33],
+      "to": [10.61, 5.63, 11.33],
+      "faces": {
+        "up": {"uv": [10, 0, 16, 7], "texture": "#food"},
+        "east": {"uv": [8, 10, 15, 11], "texture": "#food"},
+        "west": {"uv": [8, 10, 15, 11], "texture": "#food"},
+        "north": {"uv": [8, 10, 14, 11], "texture": "#food"},
+        "south": {"uv": [8, 10, 14, 11], "texture": "#food"}
+      }
+    }
+  ]
+}

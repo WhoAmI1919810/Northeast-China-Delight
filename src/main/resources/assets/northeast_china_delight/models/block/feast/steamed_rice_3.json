@@ -1,0 +1,42 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {"particle": "northeast_china_delight:block/feast/steamed_rice", "food": "northeast_china_delight:block/feast/steamed_rice"},
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "name": "Steamed rice",
+      "from": [3.0, 6.81, 3.0],
+      "to": [13.0, 6.81, 13.0],
+      "faces": {
+        "up": {"uv": [0, 0, 10, 10], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Steamed grains",
+      "from": [4.5351, 5.69, 4.22],
+      "to": [8.5351, 7.69, 11.22],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [6.5351, 6.69, 7.72]},
+      "faces": {
+        "up": {"uv": [10, 0, 14, 7], "texture": "#food"},
+        "east": {"uv": [8, 10, 15, 12], "texture": "#food"},
+        "west": {"uv": [8, 10, 15, 12], "texture": "#food"},
+        "north": {"uv": [8, 10, 12, 12], "texture": "#food"},
+        "south": {"uv": [8, 10, 12, 12], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Rice scoop",
+      "from": [7.4649, 5.69, 4.62],
+      "to": [11.4649, 7.69, 11.62],
+      "rotation": {"angle": -22.5, "axis": "z", "origin": [9.4649, 6.69, 8.12]},
+      "faces": {
+        "up": {"uv": [12, 0, 16, 7], "texture": "#food", "rotation": 180},
+        "east": {"uv": [8, 10, 15, 12], "texture": "#food"},
+        "west": {"uv": [8, 10, 15, 12], "texture": "#food"},
+        "north": {"uv": [8, 10, 12, 12], "texture": "#food"},
+        "south": {"uv": [8, 10, 12, 12], "texture": "#food"}
+      }
+    }
+  ]
+}

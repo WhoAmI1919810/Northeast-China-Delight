@@ -1,0 +1,55 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {"particle": "northeast_china_delight:block/feast/mystery_stew", "food": "northeast_china_delight:block/feast/mystery_stew"},
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "name": "Remaining broth",
+      "from": [4.0, 2.075, 4.0],
+      "to": [12.0, 2.075, 10.0],
+      "faces": {
+        "up": {"uv": [0, 10, 8, 16], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Violet cap",
+      "from": [5.08, 3.035, 4.98],
+      "to": [8.08, 4.035, 7.98],
+      "rotation": {"angle": -22.5, "axis": "y", "origin": [6.58, 3.535, 6.48]},
+      "faces": {
+        "up": {"uv": [10, 6, 13, 9], "texture": "#food"},
+        "east": {"uv": [10, 9, 13, 10], "texture": "#food"},
+        "west": {"uv": [10, 9, 13, 10], "texture": "#food"},
+        "north": {"uv": [10, 9, 13, 10], "texture": "#food"},
+        "south": {"uv": [10, 9, 13, 10], "texture": "#food"},
+        "down": {"uv": [10, 10, 13, 13], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Stem",
+      "from": [6.08, 2.045, 5.98],
+      "to": [7.08, 3.045, 6.98],
+      "rotation": {"angle": -22.5, "axis": "y", "origin": [6.58, 2.545, 6.48]},
+      "faces": {
+        "east": {"uv": [13, 11, 14, 12], "texture": "#food"},
+        "west": {"uv": [13, 11, 14, 12], "texture": "#food"},
+        "north": {"uv": [13, 11, 14, 12], "texture": "#food"},
+        "south": {"uv": [13, 11, 14, 12], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Tangled greens",
+      "from": [8.44, 2.025, 6.2],
+      "to": [10.44, 3.025, 9.2],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [9.44, 2.525, 7.7]},
+      "faces": {
+        "up": {"uv": [8, 10, 10, 13], "texture": "#food"},
+        "east": {"uv": [8, 13, 11, 14], "texture": "#food"},
+        "west": {"uv": [8, 13, 11, 14], "texture": "#food"},
+        "north": {"uv": [8, 13, 10, 14], "texture": "#food"},
+        "south": {"uv": [8, 13, 10, 14], "texture": "#food"}
+      }
+    }
+  ]
+}

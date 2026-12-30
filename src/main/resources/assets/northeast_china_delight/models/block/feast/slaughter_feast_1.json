@@ -1,0 +1,41 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {"particle": "northeast_china_delight:block/feast/slaughter_feast", "food": "northeast_china_delight:block/feast/slaughter_feast"},
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "name": "Remaining broth",
+      "from": [4.0, 2.075, 4.0],
+      "to": [12.0, 2.075, 10.0],
+      "faces": {
+        "up": {"uv": [0, 10, 8, 16], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Blood sausage A",
+      "from": [4.77, 2.035, 4.96],
+      "to": [7.77, 4.035, 7.96],
+      "rotation": {"angle": 22.5, "axis": "y", "origin": [6.27, 3.035, 6.46]},
+      "faces": {
+        "up": {"uv": [10, 0, 13, 3], "texture": "#food"},
+        "east": {"uv": [10, 3, 13, 5], "texture": "#food"},
+        "west": {"uv": [10, 3, 13, 5], "texture": "#food"},
+        "north": {"uv": [13, 3, 16, 5], "texture": "#food"},
+        "south": {"uv": [13, 3, 16, 5], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Pork belly A",
+      "from": [7.96, 2.035, 4.44],
+      "to": [10.96, 3.035, 9.44],
+      "faces": {
+        "up": {"uv": [10, 5, 13, 10], "texture": "#food"},
+        "east": {"uv": [8, 10, 13, 11], "texture": "#food"},
+        "west": {"uv": [8, 10, 13, 11], "texture": "#food"},
+        "north": {"uv": [13, 10, 16, 11], "texture": "#food"},
+        "south": {"uv": [13, 10, 16, 11], "texture": "#food"}
+      }
+    }
+  ]
+}
