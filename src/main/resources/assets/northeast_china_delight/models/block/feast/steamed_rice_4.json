@@ -1,0 +1,66 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {"particle": "northeast_china_delight:block/feast/steamed_rice", "food": "northeast_china_delight:block/feast/steamed_rice"},
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "name": "Steamed rice",
+      "from": [3.0, 8.78, 3.0],
+      "to": [13.0, 8.78, 13.0],
+      "faces": {
+        "up": {"uv": [0, 0, 10, 10], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Steamed grains",
+      "from": [4.5351, 7.66, 4.22],
+      "to": [8.5351, 9.66, 11.22],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [6.5351, 8.66, 7.72]},
+      "faces": {
+        "up": {"uv": [10, 0, 14, 7], "texture": "#food"},
+        "east": {"uv": [8, 10, 15, 12], "texture": "#food"},
+        "west": {"uv": [8, 10, 15, 12], "texture": "#food"},
+        "north": {"uv": [8, 10, 12, 12], "texture": "#food"},
+        "south": {"uv": [8, 10, 12, 12], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Rice scoop",
+      "from": [7.4649, 7.66, 4.62],
+      "to": [11.4649, 9.66, 11.62],
+      "rotation": {"angle": -22.5, "axis": "z", "origin": [9.4649, 8.66, 8.12]},
+      "faces": {
+        "up": {"uv": [12, 0, 16, 7], "texture": "#food", "rotation": 180},
+        "east": {"uv": [8, 10, 15, 12], "texture": "#food"},
+        "west": {"uv": [8, 10, 15, 12], "texture": "#food"},
+        "north": {"uv": [8, 10, 12, 12], "texture": "#food"},
+        "south": {"uv": [8, 10, 12, 12], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Rice clumps",
+      "from": [5.47, 7.37, 9.08],
+      "to": [10.47, 9.37, 12.08],
+      "rotation": {"angle": 22.5, "axis": "x", "origin": [7.97, 8.37, 10.58]},
+      "faces": {
+        "up": {"uv": [10, 7, 15, 10], "texture": "#food"},
+        "east": {"uv": [8, 10, 11, 12], "texture": "#food"},
+        "west": {"uv": [8, 10, 11, 12], "texture": "#food"},
+        "north": {"uv": [8, 10, 13, 12], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Fluffy grains",
+      "from": [5.94, 7.34, 3.88],
+      "to": [9.94, 9.34, 6.88],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [7.94, 8.34, 5.38]},
+      "faces": {
+        "up": {"uv": [8, 12, 12, 15], "texture": "#food"},
+        "east": {"uv": [8, 10, 11, 12], "texture": "#food"},
+        "west": {"uv": [8, 10, 11, 12], "texture": "#food"},
+        "south": {"uv": [8, 10, 12, 12], "texture": "#food"}
+      }
+    }
+  ]
+}

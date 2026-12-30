@@ -1,0 +1,97 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {"particle": "northeast_china_delight:block/feast/sauerkraut_bone_stew", "food": "northeast_china_delight:block/feast/sauerkraut_bone_stew"},
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "name": "Sauerkraut and glass noodles",
+      "from": [3.0, 6.81, 3.0],
+      "to": [13.0, 6.81, 13.0],
+      "faces": {
+        "up": {"uv": [0, 0, 10, 10], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Braised pork A",
+      "from": [4.08, 6.65, 4.1],
+      "to": [8.08, 8.65, 8.1],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [6.08, 7.65, 6.1]},
+      "faces": {
+        "up": {"uv": [10, 0, 14, 4], "texture": "#food"},
+        "east": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "west": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "north": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "south": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "down": {"uv": [10, 0, 14, 4], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Rib bone A",
+      "from": [5.08, 8.53, 5.1],
+      "to": [7.08, 10.53, 7.1],
+      "rotation": {"angle": 22.5, "axis": "z", "origin": [6.08, 7.65, 6.1]},
+      "faces": {
+        "up": {"uv": [14, 0, 16, 2], "texture": "#food"},
+        "east": {"uv": [14, 2, 16, 4], "texture": "#food"},
+        "west": {"uv": [14, 2, 16, 4], "texture": "#food"},
+        "north": {"uv": [14, 2, 16, 4], "texture": "#food"},
+        "south": {"uv": [14, 2, 16, 4], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Pickled cabbage leaf",
+      "from": [4.44, 6.7, 8.31],
+      "to": [7.44, 7.7, 12.31],
+      "rotation": {"angle": -22.5, "axis": "x", "origin": [5.94, 7.2, 10.31]},
+      "faces": {
+        "up": {"uv": [10, 6, 13, 10], "texture": "#food"},
+        "east": {"uv": [8, 10, 12, 11], "texture": "#food"},
+        "west": {"uv": [8, 10, 12, 11], "texture": "#food"},
+        "north": {"uv": [8, 10, 11, 11], "texture": "#food"},
+        "south": {"uv": [8, 10, 11, 11], "texture": "#food"},
+        "down": {"uv": [10, 6, 13, 10], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Frozen tofu",
+      "from": [8.9, 6.45, 4.01],
+      "to": [11.9, 8.45, 7.01],
+      "rotation": {"angle": -22.5, "axis": "y", "origin": [10.4, 7.45, 5.51]},
+      "faces": {
+        "up": {"uv": [13, 6, 16, 9], "texture": "#food"},
+        "east": {"uv": [12, 10, 15, 12], "texture": "#food"},
+        "west": {"uv": [12, 10, 15, 12], "texture": "#food"},
+        "north": {"uv": [12, 10, 15, 12], "texture": "#food"},
+        "south": {"uv": [12, 10, 15, 12], "texture": "#food"}
+      }
+    },
+    {
+      "name": "Braised pork B",
+      "from": [7.93, 6.31, 7.81],
+      "to": [11.93, 8.31, 11.81],
+      "rotation": {"angle": 22.5, "axis": "x", "origin": [9.93, 7.31, 9.81]},
+      "faces": {
+        "up": {"uv": [10, 0, 14, 4], "texture": "#food", "rotation": 180},
+        "east": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "west": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "north": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "south": {"uv": [10, 4, 14, 6], "texture": "#food"},
+        "down": {"uv": [10, 0, 14, 4], "texture": "#food", "rotation": 180}
+      }
+    },
+    {
+      "name": "Rib bone B",
+      "from": [8.93, 8.19, 8.81],
+      "to": [10.93, 10.19, 10.81],
+      "rotation": {"angle": 22.5, "axis": "x", "origin": [9.93, 7.31, 9.81]},
+      "faces": {
+        "up": {"uv": [14, 0, 16, 2], "texture": "#food"},
+        "east": {"uv": [14, 2, 16, 4], "texture": "#food"},
+        "west": {"uv": [14, 2, 16, 4], "texture": "#food"},
+        "north": {"uv": [14, 2, 16, 4], "texture": "#food"},
+        "south": {"uv": [14, 2, 16, 4], "texture": "#food"}
+      }
+    }
+  ]
+}

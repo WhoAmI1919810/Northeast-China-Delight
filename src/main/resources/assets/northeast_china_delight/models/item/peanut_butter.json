@@ -1,7 +1,8 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:item/potion_overlay",
-    "layer1": "minecraft:item/potion"
+    "particle": "northeast_china_delight:item/peanut_butter",
+    "layer0": "northeast_china_delight:item/transparent",
+    "layer1": "northeast_china_delight:item/peanut_butter"
   }
 }
